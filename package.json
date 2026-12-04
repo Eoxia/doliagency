@@ -1,0 +1,9 @@
+{
+  "scripts": {
+    "build": "node ../saturne/build-assets.js --module=doliagency",
+    "watch": "node ../saturne/build-assets.js --module=doliagency --watch",
+    "start": "node ../saturne/build-assets.js --module=doliagency --watch"
+  },
+  "author": "Eoxia",
+  "license": "GPLv3"
+}
