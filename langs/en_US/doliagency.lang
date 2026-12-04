@@ -1,0 +1,506 @@
+# Copyright (C) 2026 Eoxia <dev@eoxia.com>
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+#
+# Module
+#
+
+ModuleDoliAgencyName = DoliAgency
+ModuleDoliAgencyDesc = Website audits and sales opportunities
+DoliAgencyDescription = Website audits and sales opportunities
+DoliAgencyDescriptionLong = Audits the websites of your prospects (HTTPS, security, mobile, SEO, legal, age, speed), gives a score out of 100 and the offer to present, and opens a prospect and an opportunity for each site.
+DoliAgency = DoliAgency
+DoliAgencySetup = DoliAgency module setup
+DoliAgencyOffers = Offers
+DoliAgencyOffersHelp = The recommended offer depends on the number of sections in the main menu of the audited site. The amount of the opportunity is the monthly price times the commitment (%s months).
+DoliAgencyOfferMaxSections = Up to %s section(s)
+DoliAgencyOfferNoLimit = Above
+DoliAgencyOfferMonthly = Monthly price excl. tax
+DoliAgencyOfferCreation = Creation (offered)
+
+#
+# Site audit
+#
+
+SiteAudit = Site audit
+SiteAudits = Site audits
+Siteaudit = Site audit
+TheSiteaudit = The site audit
+SiteauditList = Site audit list
+NewSiteAudit = New site audit
+NewSiteaudit = New site audit
+NewAuditCampaign = New audit campaign
+AuditCompanyName = Company
+AuditWebsite = Website
+AuditDomain = Domain
+AuditCampaign = Campaign
+AuditDate = Audit date
+AuditScore = Score
+AuditCriticalPoints = Critical points
+AuditPointsToImprove = To improve
+AuditCms = Technology
+AuditMenuSections = Menu sections
+AuditRecommendedOffer = Recommended offer
+AuditError = Error
+AuditResult = Result
+AuditOpportunity = Opportunity
+AuditPending = To audit
+AuditRunning = Running
+AuditDone = Audited
+AuditUnreachable = Unreachable
+
+#
+# Offers
+#
+
+DoliAgencyOfferLanding = Landing page
+DoliAgencyOfferVitrine = Showcase site
+DoliAgencyOfferIllimite = Unlimited
+AuditOfferReasonLanding = Your site fits on a single page: the Landing page is enough.
+AuditOfferReasonVitrine = Your site has %s sections: the Showcase offer includes up to 5.
+AuditOfferReasonVitrineGroup = Your site has %s sections: the Showcase offer lets you group them into 5 clear pages.
+AuditOfferReasonIllimite = Your site has %s sections: the Unlimited offer takes everything over and lets you edit it yourself.
+AuditOfferReasonIllimiteBlog = Your site has %s sections and a blog: the Unlimited offer takes everything over and lets you edit it yourself.
+AuditOfferPerMonth = %s excl. tax / month
+AuditOfferCreationWaived = Creation offered instead of %s
+AuditOfferCommitment = %s-month commitment
+
+#
+# Card
+#
+
+AuditRun = Run the audit
+AuditRerun = Run the audit again
+AuditRunSuccess = Audit done: score %s/100
+AuditRunUnreachable = The site could not be audited: %s
+AuditAlreadyRunning = This audit is already running.
+AuditCreateOpportunity = Create the opportunity
+AuditOpportunityCreated = Opportunity %s created
+AuditNotRunYet = This site has not been audited yet.
+AuditRunningNotice = Audit running, the page reloads when it ends (about a minute).
+AuditUnreachableNotice = The site could not be audited: %s
+AuditErrorInvalidAddress = Invalid site address
+AuditErrorDomainNotFound = The domain %s does not exist or points to no server
+AuditErrorNoResponse = The site does not answer (%s)
+AuditErrorHttp = The site answers with an error %s
+AuditSynthesis = Summary
+AuditFindings = Detailed findings
+AuditSolution = Solution
+AuditNotChecked = Not checked
+AuditLevelCrit = Critical
+AuditLevelWarn = To improve
+AuditLevelOk = OK
+AuditLevelInfo = Info
+AuditScoreOutOf = out of 100
+AuditSummaryPoints = %s critical point(s), %s to improve
+AuditProposedEmail = Proposed e-mail
+AuditEmailTo = To
+AuditEmailSubjectLabel = Subject
+AuditCopy = Copy
+AuditCopied = Copied
+AuditOpenInMailClient = Open in my mail client
+AuditOpenInInbox = Open in Inbox
+AuditEmailFrom = From
+AuditEmailSend = Send
+AuditEmailSentDate = E-mail sent on
+AuditEmailSent = E-mail sent to %s from %s
+AuditEmailAlreadySent = Already sent on %s
+AuditEmailViaInbox = Sent by the chosen Inbox mailbox, with a copy in its Sent folder
+AuditEmailViaDolibarr = Sent by the e-mail setup of Dolibarr: no Inbox mailbox lets you send
+AuditEmailNoSender = No Inbox mailbox nor sending address: ask for access to a mailbox in Inbox
+AuditEmailMissingTo = Invalid recipient address
+AuditEmailMissingFields = The subject and the text of the e-mail are required
+AuditEmailEventLabel = Audit %s sent by e-mail
+AuditEmailBooking = You can also book a slot that suits you directly: %s
+AuditEmailBookingIncluded = DoliCal booking link included
+AuditSendProposedEmails = Send the proposed e-mail
+AuditSendProposedEmailsQuestion = Send the proposed e-mail for the %s checked audits? Those without an e-mail address, not audited yet or already sent are left aside.
+AuditMassEmailResult = %s e-mail(s) sent, %s left aside
+AuditMassEmailErrors = %s error(s): %s
+DoliAgencyMailsDisabled = Sending e-mails is switched off in the setup of Dolibarr
+DoliAgencyMailNoSender = Sender not found or not allowed
+DoliAgencyMailNoConnection = No connection to the sending server of %s
+DoliAgencyMailRefused = E-mail refused by the sending server
+DoliAgencyBookingUser = DoliCal booking link
+DoliAgencyBookingUserHelp = Added to the proposed e-mail: the page of the sender when he has one, else the one chosen here.
+DoliAgencyBookingSenderOnly = The sender's only
+DoliAgencyBookingDisabled = The online booking of DoliCal is not switched on: no link in the e-mail.
+DoliAgencyBrowser = Browser of the screenshots
+DoliAgencyBrowserHelp = Chrome, Chromium or Edge installed on the server: it takes the screenshots of the site (computer, phone, tablet) for the report. Leave empty to look for it at the usual places.
+DoliAgencyBrowserFound = Browser used: %s
+DoliAgencyBrowserNotFound = No browser found: the reports will have no screenshot of the site.
+DoliAgencyBrowserRefused = This file is not a Chrome, Chromium or Edge browser.
+AuditCaptures = What visitors see
+AuditCaptureDesktop = On a computer
+AuditCaptureMobile = On a phone
+AuditCaptureTablet = On a tablet
+AuditCaptureFooter = Bottom of the page
+AuditCaptureImage = Heaviest image
+AuditCapturesIncomplete = Incomplete screenshots: %s
+AuditCapturesNoBrowser = No browser (Chrome, Chromium or Edge) on the server
+AuditCapturesNotPublic = Address not public: no screenshot
+AuditCapturesStartFailed = The browser %s did not start
+AuditCategoryHttps = HTTPS
+AuditCategorySecurite = Security and updates
+AuditCategoryMobile = Mobile display
+AuditCategoryUx = Design and visitor experience
+AuditCategorySeo = Google ranking (SEO)
+AuditCategoryLegal = Legal and cookies (GDPR)
+AuditCategoryAge = Age and technology
+AuditCategoryPerf = Loading speed
+
+#
+# Campaign
+#
+
+AuditImportHelp = Drop a CSV file (url column, plus name or email if you wish; comma or semicolon, Excel export accepted) or simply paste the addresses, one per line. Each site becomes an audit, then a prospect and an opportunity.
+AuditImportFile = CSV file
+AuditImportList = Site addresses
+AuditImportListPlaceholder = www.example.com
+AuditCampaignTitle = Campaign name
+AuditLaunch = Run the audits
+AuditImportNoSite = No site address found. Check your file.
+AuditImportCreated = %s site(s) to audit
+AuditProgress = %s / %s sites audited
+AuditProgressHelp = The audits run in this page, a few at a time: keep it open. The remaining ones will be finished by the scheduled job.
+AuditProgressDone = All sites are audited.
+AuditSeeList = See the audit list
+
+#
+# Opportunity and e-mail
+#
+
+AuditOpportunityTitle = Website - %s
+AuditOpportunitySummary = Audit of the site %s on %s: score %s/100.
+AuditOpportunityPoints = %s critical point(s), %s point(s) to improve.
+AuditOpportunityOffer = Recommended offer: %s, %s excl. tax per month (%s-month commitment).
+AuditOpportunityReference = Audit: %s
+AuditOpportunityUnreachable = Site %s unreachable during the audit of %s: %s
+AuditMainPoints = Main findings:
+AuditEmailSubject = Your site %s: %s critical point(s) found
+AuditEmailSubjectNoCritical = Your site %s: a few ideas to improve it
+AuditEmailMorePoints = … and %s more point(s), detailed in the report
+AuditEmailNoBlockingPoint = No blocking point, but several ways to modernize the site
+AuditEmailBody = Hello,\n\nI ran a free technical audit of your site {domain}{name}. It scores {score}/100.\n\nThe main findings:\n{points}{attachment}\n\nOur {offer} offer, at {price} excl. tax per month, fixes all these points, with no creation fee (instead of {creation}). {reason} Hosting, security, backups, updates and cookie banner are included.\n\nWould you be available for a 15-minute call this week? I will walk you through the report and what we can do for your site.{booking}\n\nBest regards,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
+
+#
+# Scheduled job
+#
+
+DoliAgencyRunPendingAudits = Pending site audits
+DoliAgencyRunPendingAuditsComment = Finishes the site audits left pending (campaign page closed before the end).
+
+#
+# Findings: title, detail (AuditXxxDetail) and solution (AuditXxxSolution)
+#
+
+AuditHttpsMissing = No HTTPS
+AuditHttpsMissingDetail = The site is only reachable over HTTP: browsers display "Not secure" and Google penalizes it.
+AuditHttpsMissingSolution = Install a free SSL certificate (Let's Encrypt) and redirect all traffic to HTTPS.
+AuditHttpsInvalidCertificate = Invalid HTTPS certificate
+AuditHttpsInvalidCertificateDetail = The site answers over HTTPS but its certificate is not valid: the browser shows a security warning.
+AuditHttpsInvalidCertificateSolution = Install a valid certificate (Let's Encrypt, free) and renew it automatically.
+AuditHttpsCertificateExpired = Expired certificate
+AuditHttpsCertificateExpiredDetail = The certificate expired %s days ago.
+AuditHttpsCertificateExpiredSolution = Renew the certificate and automate its renewal.
+AuditHttpsCertificateExpiresSoon = Certificate expiring soon
+AuditHttpsCertificateExpiresSoonDetail = It expires in %s days.
+AuditHttpsCertificateExpiresSoonSolution = Check that the automatic renewal works.
+AuditHttpsCertificateValid = Valid HTTPS certificate
+AuditHttpsCertificateValidDetail = Issued by %s, still valid for %s days.
+AuditHttpsActive = HTTPS enabled
+AuditHttpsRedirect = HTTP to HTTPS redirection enabled
+AuditHttpsNoRedirect = No redirection to HTTPS
+AuditHttpsNoRedirectDetail = The unsecured version (http) is still reachable.
+AuditHttpsNoRedirectSolution = Automatically redirect http:// to https://.
+AuditHttpsMixedContent = Mixed content
+AuditHttpsMixedContentDetail = %s resource(s) loaded over http on an https page.
+AuditHttpsMixedContentSolution = Load every resource over https.
+AuditSecurityServerVersion = Server version visible
+AuditSecurityServerVersionDetail = %s
+AuditSecurityServerVersionSolution = Hide the version numbers (ServerTokens Prod, expose_php Off).
+AuditSecurityCmsVersion = CMS version displayed
+AuditSecurityCmsVersionDetail = The code says: %s.
+AuditSecurityCmsVersionSolution = Hide the version and keep the CMS up to date.
+AuditSecurityWordPress = WordPress site detected
+AuditSecurityWordPressDetail = %s visible plugin(s)%s. Core and plugin updates have to be checked from the administration.
+AuditSecurityWordPressSolution = Set up a monthly maintenance (updates + backups).
+AuditSecurityStaticHtml = Static HTML site
+AuditSecurityStaticHtmlDetail = No CMS nor plugins to update: few vulnerabilities, but every change goes through a developer.
+AuditSecurityEmailInClear = E-mail address in clear
+AuditSecurityEmailInClearDetail = %s: readable by robots, hence exposed to spam.
+AuditSecurityEmailInClearSolution = Replace it with a contact form.
+AuditMobileNoViewport = Site not adapted to mobile
+AuditMobileNoViewportDetail = No "viewport" tag: on a phone, the page shows as a shrunk desktop version, the text is tiny.
+AuditMobileNoViewportSolution = Make the site responsive (adapted to every screen size).
+AuditMobileViewport = Viewport tag present
+AuditMobileOverflow = The page is wider than the screen of the phone
+AuditMobileOverflowDetail = The page is %s px wide for a screen of %s px: the phone shrinks everything (tiny text) or cuts part of the content.
+AuditMobileOverflowSolution = Make the site responsive.
+AuditMobileTabletOverflow = The site does not fit tablets
+AuditMobileTabletOverflowDetail = On a screen of %s px (tablet, small computer), the page is %s px wide: part of the content is cut and visitors must scroll sideways.
+AuditMobileTabletOverflowSolution = Make the site responsive for every size of screen.
+AuditMobileSmallText = Text too small on a phone
+AuditMobileSmallTextDetail = %s %% of the text is smaller than 12 px on the screen: hard to read without zooming.
+AuditMobileSmallTextSolution = Make the text bigger on mobile (16 px advised).
+AuditSeoNoTitle = No page title
+AuditSeoNoTitleSolution = Write a unique and descriptive title for each page.
+AuditSeoTitleTooShort = Title too short
+AuditSeoTitleTooShortDetail = "%s": %s characters, with no keyword nor town.
+AuditSeoTitleTooShortSolution = Aim for 50 to 60 characters with the activity and the town.
+AuditSeoTitleTooLong = Title too long
+AuditSeoTitleTooLongDetail = %s characters: Google will cut it.
+AuditSeoTitleOk = Correct page title
+AuditSeoTitleOkDetail = "%s"
+AuditSeoNoDescription = No description
+AuditSeoNoDescriptionDetail = Google alone picks the text shown under the link.
+AuditSeoNoDescriptionSolution = Write a description of 140 to 160 characters for each page.
+AuditSeoDescriptionOk = Description present
+AuditSeoDescriptionOkDetail = %s characters.
+AuditSeoNoH1 = No main heading (H1)
+AuditSeoNoH1Solution = Add an H1 describing the content of the page.
+AuditSeoH1Ok = Main heading (H1) present
+AuditSeoH1OkDetail = "%s"
+AuditSeoImagesWithoutAlt = %s image(s) out of %s without description
+AuditSeoImagesWithoutAltDetail = Images without alternative text are invisible to Google Images and to visually impaired people.
+AuditSeoImagesWithoutAltSolution = Describe each image (alt attribute).
+AuditSeoImagesAltOk = Images described for Google
+AuditSeoImagesAltOkDetail = %s image(s) out of %s with an alternative text.
+AuditSeoLittleText = Very little text
+AuditSeoLittleTextDetail = %s words on the home page.
+AuditSeoLittleTextSolution = Add content: services, area served, achievements.
+AuditSeoTextOk = Enough text
+AuditSeoTextOkDetail = %s words on the home page.
+AuditSeoNoFavicon = No site icon (favicon)
+AuditSeoNoRobots = No robots.txt
+AuditSeoNoRobotsSolution = Create a robots.txt file to guide Google.
+AuditSeoRobotsOk = robots.txt file present
+AuditSeoNoSitemap = No sitemap.xml
+AuditSeoNoSitemapSolution = Create a sitemap.xml file to guide Google.
+AuditSeoSitemapOk = sitemap.xml file present
+AuditSeoSameTitleEverywhere = Same title on every page
+AuditSeoSameTitleEverywhereDetail = "%s" on the %s visited pages: Google cannot tell them apart.
+AuditSeoSameTitleEverywhereSolution = A different title for each page, with the activity and the town.
+AuditSeoDuplicateTitles = %s pages share the same title
+AuditSeoDuplicateTitlesSolution = A different title for each page.
+AuditSeoUniqueTitles = A different title on each page
+AuditSeoUniqueTitlesDetail = %s pages visited.
+AuditSeoPagesWithoutDescription = %s page(s) out of %s without description
+AuditSeoPagesWithoutDescriptionDetail = Pages: %s.
+AuditSeoPagesWithoutDescriptionSolution = Write a description for each page.
+AuditSeoPagesWithoutH1 = %s page(s) without main heading (H1)
+AuditSeoPagesWithoutH1Detail = Pages: %s.
+AuditSeoPagesWithoutH1Solution = Add an H1 heading on each page.
+AuditUxEmptyPages = %s nearly empty page(s)
+AuditUxEmptyPagesDetail = Pages (number of words): %s. The visitor finds no information there.
+AuditUxEmptyPagesSolution = Write real content: presentation, services, arguments, call to action.
+AuditUxPhoneNotClickable = Phone number not clickable
+AuditUxPhoneNotClickableDetail = The number %s is displayed, but it has to be copied to call from a phone.
+AuditUxPhoneNotClickableSolution = Make the number clickable ("tel:" link).
+AuditUxPhoneClickable = Clickable phone number
+AuditUxNoPhone = No phone number on the home page
+AuditUxNoActionButton = No action button when the site opens
+AuditUxNoActionButtonDetail = Neither « Ask for a quote », « Book » nor « Call » on the first screen, on a computer as on a phone: visitors do not know what to do.
+AuditUxNoActionButtonSolution = Add a button visible on arrival (quote, call, booking).
+AuditUxNoMobileActionButton = No action button visible on a phone
+AuditUxNoMobileActionButtonDetail = On a computer: « %s ». On a phone, visitors must scroll to find it.
+AuditUxNoMobileActionButtonSolution = Show a call or quote button on arrival on a phone.
+AuditUxActionButton = Action button visible on arrival
+AuditUxActionButtonDetail = « %s »
+AuditLegalNoNotice = No legal notice
+AuditLegalNoNoticeDetail = Mandatory for every professional site in France (LCEN law). Penalty: up to 375,000 € for a company, 75,000 € for a sole proprietorship.
+AuditLegalNoNoticeSolution = Create a legal notice page reachable from every page.
+AuditLegalNoticeOk = Link to the legal notice present
+AuditLegalNoPrivacy = No privacy policy
+AuditLegalNoPrivacySolution = Write a privacy policy (GDPR).
+AuditLegalTrackersWithoutConsent = Third-party services without consent
+AuditLegalTrackersWithoutConsentDetail = %s: visitor data sent without a consent banner.
+AuditLegalTrackersWithoutConsentSolution = Install a cookie banner compliant with the CNIL and block these services until consent.
+AuditLegalNoCookieBanner = No cookie banner
+AuditLegalNoCookieBannerDetail = No third-party service detected on the home page: to be confirmed on the other pages.
+AuditLegalCookieBannerOk = Cookie banner detected
+AuditLegalCookieBannerOkDetail = %s
+AuditLegalGoogleFonts = Google fonts loaded from Google
+AuditLegalGoogleFontsDetail = The IP address of visitors is sent to Google.
+AuditLegalGoogleFontsSolution = Host the fonts on the site.
+AuditAgeNotModified = Site not modified since %s
+AuditAgeNotModifiedDetail = More than %s years without update.
+AuditAgeNotModifiedSolution = Redo or update the site.
+AuditAgeOldCopyright = Copyright stuck in %s
+AuditAgeOldCopyrightDetail = Sign of a site that is no longer updated.
+AuditAgeRecent = Recent or updated site
+AuditAgeRecentDetail = Last date found: %s.
+AuditAgeOldTechnologies = Outdated technologies
+AuditAgeOldTechnologiesDetail = %s.
+AuditAgeOldTechnologiesSolution = Rebuild with modern code.
+AgeTechObsoleteTags = obsolete HTML tags
+AgeTechHtml4 = HTML 4 / XHTML doctype
+AgeTechFlash = Flash
+AgeTechTables = table-based layout
+AuditPerfSlowServer = Slow server (%s s)
+AuditPerfSlowServerDetail = Response time of the home page.
+AuditPerfSlowServerSolution = Change hosting or set up a cache.
+AuditPerfHeavyImagesCritical = %s of images to load
+AuditPerfHeavyImagesCriticalDetail = Heaviest image: %s. The site is slow, especially on mobile.
+AuditPerfHeavyImagesCriticalSolution = Resize and compress the images (WebP), lazy loading.
+AuditPerfHeavyImages = Heavy images (%s)
+AuditPerfHeavyImagesDetail = Heaviest image: %s.
+AuditPerfHeavyImagesSolution = Compress the images (WebP).
+AuditPerfImagesOk = Reasonable image weight (%s)
+
+#
+# State of the mail and dashboard
+#
+
+AuditEmailSending = E-mail sending
+AuditEmailError = Sending error
+AuditEmailSentOn = Sent on %s
+AuditEmailSentShort = Sent on %s
+AuditEmailFailed = Failed
+AuditEmailFailedBecause = Last sending failed: %s
+AuditEmailNoAddress = No address
+AuditEmailToSend = To send
+AuditDashboardAudited = Audited sites
+AuditDashboardPending = To audit or running
+AuditDashboardUnreachable = Unreachable
+AuditDashboardAverageScore = Average score
+AuditDashboardProspection = Prospection
+AuditDashboardEmailsSent = E-mails sent
+AuditDashboardEmailsToSend = E-mails to send
+AuditDashboardNoAddress = No e-mail address
+AuditDashboardEmailsFailed = Failed sendings
+AuditDashboardOpenOpportunities = Open opportunities
+AuditDashboardPotentialAmount = Amount of the open opportunities
+AuditDashboardWonOpportunities = Won opportunities
+AuditDashboardScoreRepartition = Scores
+AuditDashboardScoreBad = Below 50
+AuditDashboardScoreAverage = 50 to 79
+AuditDashboardScoreGood = 80 and above
+AuditDashboardOfferRepartition = Recommended offers
+AuditDashboardPipeline = Opportunities by step
+AuditDashboardActivity = Activity of the last 6 months
+AuditDashboardActivityAudits = Audited sites
+AuditDashboardActivityEmails = E-mails sent
+AuditDashboardFrequentFindings = Most frequent findings
+AuditStatSeoImagesWithoutAlt = Images without description
+AuditStatSeoDuplicateTitles = Pages sharing a title
+AuditStatSeoPagesWithoutDescription = Pages without description
+AuditStatSeoPagesWithoutH1 = Pages without main heading (H1)
+AuditStatUxEmptyPages = Nearly empty pages
+AuditStatAgeNotModified = Site not modified for 3 years
+AuditStatAgeOldCopyright = Old copyright
+AuditStatPerfSlowServer = Slow server
+AuditStatPerfHeavyImagesCritical = Very heavy images
+AuditStatPerfHeavyImages = Heavy images
+AuditEmailToSendTo = To send to %s
+AuditEmailToSendToThirdparty = To send to %s (address of the third party)
+AuditEmailToThirdparty = E-mail address of the third party: the audit has none
+
+#
+# Report of the audit (PDF)
+#
+
+SiteAuditReport = Audit report (PDF)
+SiteAuditReportDescription = Report of the site audit as a landscape slideshow, to attach to the e-mail
+AuditReportNeedsAudit = The site must be audited before its report is generated
+AuditReportNotGenerated = The PDF report could not be generated
+AuditReportMustBeDone = The site must be audited to generate its report
+AuditReportTitle = Technical audit %s
+AuditReportMorePoints = … and %s more point(s)
+AuditReportEyebrowSecurity = HTTPS and security
+AuditReportHttpsAndServer = No HTTPS, and a server that says too much
+AuditReportNoHttps = No HTTPS: the site shows as "Not secure"
+AuditReportProtect = A site to protect better
+AuditReportNoteBar = address bar rebuilt
+AuditReportBarLegend = What every visitor sees in Chrome, left of the address of the site.
+AuditReportNotSecure = Not secure
+AuditReportSecure = Secure
+AuditReportMobileFirst = Google ranks sites by their mobile version
+AuditReportSmallScreens = One site in two is browsed on a tablet or a small screen
+AuditReportPhoneUnreadable = On a phone, the site cannot be read
+AuditReportPhoneTooWide = On a phone, the page is wider than the screen
+AuditReportTabletCut = On a tablet, the site is cut
+AuditReportEyebrowPhone = Display on a phone
+AuditReportEyebrowTablet = Display on a tablet
+AuditReportNoAction = Visitors do not know what to do
+AuditReportEmptyPages = Pages without content
+AuditReportHardToContact = Visitors have to search to contact you
+AuditReportEyebrowAge = Age and design
+AuditReportFrozen = A site frozen since %s
+AuditReportImagesWeight = %s of images on the home page
+AuditReportImagesOnHome = of images on the home page
+AuditReportNoteCapture = screenshot of %s
+AuditReportNoteCaptureScreen = screenshot of %s, %s × %s screen
+AuditReportCaptionFirstScreen = What visitors see when they arrive on the site, without scrolling.
+AuditReportCaptionToday = The home page as it shows today.
+AuditReportCaptionCopyright = Framed in red, at the bottom of the home page: « %s ».
+AuditReportCaptionHeavyImage = Framed in red: the heaviest image of the home page (%s).
+AuditReportCaptionFooterNoNotice = Bottom of the home page: no link to the legal notice.
+AuditReportCaptionFooter = Bottom of the home page, where visitors look for the legal information.
+AuditReportImagesTarget = Target: less than 1.5 MB per page
+AuditReportSeoBad = Google hardly understands this site
+AuditReportSeoBetter = The ranking can do better
+AuditReportLegalBad = The site is not compliant
+AuditReportLegalBetter = A few legal points to settle
+AuditReportNoteDate = checked on %s
+AuditReportNoteWeights = weights measured on %s
+AuditReportNoteLegal = sources: service-public.gouv.fr, cnil.fr
+AuditReportSolution = Solution:
+AuditReportCompliant = Compliant
+AuditReportToNote = To note
+AuditReportCritical = %s critical
+AuditReportToImprove = %s to improve
+AuditReportCoverEyebrow = Technical audit · %s
+AuditReportCoverTitle = Your site %s: current state and ways to improve it
+AuditReportPreparedBy = Prepared by %s
+AuditReportDoneOn = Audit done on %s
+AuditReportSummaryTitle = Summary: %s domains checked
+AuditReportDomain = Domain
+AuditReportMainFinding = Main finding
+AuditReportLevel = Level
+AuditReportAssessment = Assessment
+AuditReportOf = Audit %s
+AuditReportPlan = Action plan
+AuditReportPlanTitle1 = One step
+AuditReportPlanTitle2 = Two steps
+AuditReportPlanTitle3 = Three steps, from the urgent to the rebuild
+AuditReportStepUrgent = 1 · Urgent
+AuditReportStepUrgentTitle = Compliance
+AuditReportStepSoon = 2 · Short term
+AuditReportStepSoonTitle = Quick fixes
+AuditReportStepNew = 3 · Recommended
+AuditReportStepNewTitle = New site
+AuditReportNewSiteActions = Modern and responsive site, that you edit yourself|Quote request form|Gallery of achievements, customer reviews|Hosting, maintenance and backups
+AuditReportOffersEyebrow = Our Starter offers · no creation fee
+AuditReportOffersTitle = The %s offer fits your site
+AuditReportRecommended = Recommended for your site
+AuditReportPerMonth = excl. tax / month
+AuditReportExclTax = excl. tax
+AuditReportCreation = Creation
+AuditReportOffered = offered
+AuditReportCall = Call · %s
+AuditReportWrite = Write · %s
+AuditReportMailSubject = Audit of my site %s
+DoliAgencyOfferConditions = Prices excl. tax per month · %s-month commitment · first domain name offered · online within 2 weeks
+DoliAgencyOfferLandingTag = One page
+DoliAgencyOfferVitrineTag = Showcase site
+DoliAgencyOfferIllimiteTag = Showcase site
+DoliAgencyOfferLandingIncludes = 1 page adapted to mobile|Contact form|Hosting, backups and updates|GDPR cookie banner|1 change per month
+DoliAgencyOfferVitrineIncludes = Up to 5 pages adapted to mobile|SEO set up|Hosting, backups and updates|GDPR cookie banner|2 changes per month, 1 pro e-mail
+DoliAgencyOfferIllimiteIncludes = Unlimited pages and blog|Back office: you edit it yourself|SEO set up|Hosting, backups, GDPR cookies|3 changes per month, 3 pro e-mails
+AuditEmailAttachmentSentence = You will find attached the full report (PDF), with the detail of each point and the solution to apply.
+AuditEmailAttachment = Attachment
+AuditEmailAttachReport = Attach the PDF report (%s)
+AuditEmailAttachReportHelp = The last report generated, or a new one when there is none since the last audit

@@ -1,0 +1,38 @@
+@use "../variable/colors" as *;
+
+.doliagency-campaign-form {
+  max-width: 900px;
+}
+
+.doliagency-campaign-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 14px;
+}
+
+.doliagency-campaign-form__field label {
+  font-weight: 600;
+}
+
+.doliagency-campaign__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.doliagency-campaign__count {
+  font-weight: 600;
+}
+
+.doliagency-campaign__bar {
+  width: 240px;
+  height: 10px;
+}
+
+.doliagency-campaign__done {
+  color: $doliagency-ok;
+  font-weight: 600;
+}
