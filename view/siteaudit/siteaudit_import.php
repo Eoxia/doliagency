@@ -47,6 +47,8 @@ $campaign = GETPOST('campaign', 'alphanohtml');
 $siteList = GETPOST('site_list', 'restricthtml');
 // The progress of a campaign is a plain link, without action: a GET action needs a token from CSRF protection level 3
 $shownCampaign = GETPOST('campaign', 'alphanohtml', 1);
+// Or the progress of audits run again from the list
+$shownAudits = array_values(array_filter(array_map('intval', explode(',', GETPOST('audits', 'alphanohtml', 1)))));
 
 // Initialize technical objects
 $object = new SiteAudit($db);
@@ -88,14 +90,14 @@ if (empty($resHook) && $action == 'add_campaign') {
         $error = 0;
         $db->begin();
         foreach ($sites as $site) {
-            $siteAudit           = new SiteAudit($db);
-            $siteAudit->url      = $site['url'];
-            $siteAudit->label    = $site['label'];
+            $siteAudit            = new SiteAudit($db);
+            $siteAudit->url       = $site['url'];
+            $siteAudit->label     = $site['label'];
             $siteAudit->firstname = $site['firstname'];
             $siteAudit->lastname  = $site['lastname'];
             $siteAudit->email     = $site['email'];
             $siteAudit->campaign  = $campaign;
-            $siteAudit->status   = SiteAudit::STATUS_PENDING;
+            $siteAudit->status    = SiteAudit::STATUS_PENDING;
             if ($siteAudit->create($user) <= 0) {
                 setEventMessages($siteAudit->error, $siteAudit->errors, 'errors');
                 $error++;
@@ -121,9 +123,17 @@ if (empty($resHook) && $action == 'add_campaign') {
 $title = $langs->trans('NewAuditCampaign');
 saturne_header(0, '', $title, '', '', 0, 0, [], [], '', 'mod-' . $object->module . '-' . $object->element);
 
-if ($shownCampaign !== '') {
-    $campaign   = $shownCampaign;
-    $siteAudits = $object->fetchAll('ASC', 'rowid', 0, 0, ['customsql' => "t.campaign = '" . $db->escape($campaign) . "' AND t.status >= 0"]);
+if ($shownCampaign !== '' || !empty($shownAudits)) {
+    if (!empty($shownAudits)) {
+        $progressTitle = $langs->trans('AuditRerunTitle', count($shownAudits));
+        $listUrl       = dol_buildpath('/doliagency/view/siteaudit/siteaudit_list.php', 1);
+        $filter        = 't.rowid IN (' . $db->sanitize(implode(',', $shownAudits)) . ')';
+    } else {
+        $progressTitle = $shownCampaign;
+        $listUrl       = dol_buildpath('/doliagency/view/siteaudit/siteaudit_list.php', 1) . '?search_campaign=' . urlencode($shownCampaign);
+        $filter        = "t.campaign = '" . $db->escape($shownCampaign) . "'";
+    }
+    $siteAudits = $object->fetchAll('ASC', 'rowid', 0, 0, ['customsql' => $filter . ' AND t.status >= 0']);
     $siteAudits = is_array($siteAudits) ? $siteAudits : [];
 
     $done = 0;

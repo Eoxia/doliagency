@@ -54,6 +54,9 @@ AuditPointsToImprove = À améliorer
 AuditCms = Technologie
 AuditMenuSections = Rubriques du menu
 AuditRecommendedOffer = Formule conseillée
+AuditChosenOffer = Formule choisie
+AuditChangeOffer = Changer la formule
+AuditOfferRecommendedWas = Formule conseillée par l'audit : %s
 AuditError = Erreur
 AuditResult = Résultat
 AuditOpportunity = Opportunité
@@ -91,6 +94,9 @@ AuditCreateOpportunity = Créer l'opportunité
 AuditOpportunityCreated = Opportunité %s créée
 AuditNotRunYet = Ce site n'a pas encore été audité.
 AuditRunningNotice = Audit en cours, la page se recharge à la fin (environ une minute).
+AuditRunInProgress = Audit du site en cours…
+AuditRunInProgressHelp = Pages, images, sécurité et captures d'écran sont analysées : comptez une minute environ. La fiche s'affiche à la fin.
+AuditRunFailed = L'audit n'a pas pu être lancé. Rechargez la page pour voir où il en est.
 AuditUnreachableNotice = Le site n'a pas pu être audité : %s
 AuditErrorInvalidAddress = Adresse de site invalide
 AuditErrorDomainNotFound = Le domaine %s n'existe pas ou ne pointe vers aucun serveur
@@ -178,6 +184,8 @@ AuditProgress = %s / %s sites audités
 AuditProgressHelp = Les audits tournent dans cette page, quelques-uns à la fois : gardez-la ouverte. Ceux qui restent seront terminés par la tâche planifiée.
 AuditProgressDone = Tous les sites sont audités.
 AuditSeeList = Voir la liste des audits
+AuditRerunTitle = Audits relancés (%s)
+AuditRerunQueued = %s audit(s) relancé(s)
 
 #
 # Opportunity and e-mail
@@ -194,7 +202,7 @@ AuditEmailSubject = Votre site %s : %s point(s) critique(s) relevé(s)
 AuditEmailSubjectNoCritical = Votre site %s : quelques pistes d'amélioration
 AuditEmailMorePoints = … et %s autre(s) point(s), détaillés dans le rapport
 AuditEmailNoBlockingPoint = Aucun point bloquant, mais plusieurs pistes pour moderniser le site
-AuditEmailBody = Bonjour{firstname},\n\nJ'ai réalisé un audit technique gratuit de votre site {domain}{name}. Il obtient un score de {score}/100.\n\nLes principaux points relevés :\n{points}{attachment}\n\nNotre formule {offer}, à {price} HT par mois, règle l'ensemble de ces points, sans frais de création (au lieu de {creation}). {reason} Hébergement, sécurité, sauvegardes, mises à jour et bandeau cookies sont compris.\n\nSeriez-vous disponible pour un échange de 15 minutes cette semaine ? Je vous présenterai le rapport et ce que nous pouvons faire pour votre site.{booking}\n\nBien cordialement,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
+AuditEmailBody = Bonjour{firstname},\n\nJ'ai réalisé un audit technique gratuit de votre site {domain}{name}. Il obtient un score de {score}/100.\n\nLes principaux points relevés :\n{points}{attachment}\n\nNotre formule {offer}, à {price} HT par mois, règle l'ensemble de ces points, sans frais de création (au lieu de {creation}). {reason}Hébergement, sécurité, sauvegardes, mises à jour et bandeau cookies sont compris.\n\nSeriez-vous disponible pour un échange de 15 minutes cette semaine ? Je vous présenterai le rapport et ce que nous pouvons faire pour votre site.{booking}\n\nBien cordialement,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
 
 #
 # Scheduled job

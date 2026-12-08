@@ -1298,7 +1298,7 @@ class pdf_siteauditdocument extends SaturneDocumentModel
         $w = self::W - 2 * self::P;
         $y = $this->eyebrow($pdf, $langs->transnoentities('AuditReportOffersEyebrow'), $x, self::P, $w);
         $y = $this->title($pdf, $langs->transnoentities('AuditReportOffersTitle', doliagency_siteaudit_offer_label((string) $object->offer)), $x, $y, $w);
-        $reason = doliagency_siteaudit_offer_reason($result);
+        $reason = doliagency_siteaudit_offer_reason($result, (string) $object->offer);
         if ($reason !== '') {
             $y = $this->text($pdf, $x, $y - self::px(12), $w, $reason, 12, 'B', self::C['navy'], 1, 'L', 1.55) + self::px(22);
         }

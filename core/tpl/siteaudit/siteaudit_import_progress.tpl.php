@@ -19,16 +19,15 @@
 /**
  * \file    core/tpl/siteaudit/siteaudit_import_progress.tpl.php
  * \ingroup doliagency
- * \brief   Progress of an audit campaign: the audits still pending are run from the page, a few at a time
+ * \brief   Progress of an audit campaign, or of audits run again: the audits still pending are run from the page, a few at a time
  *
  * Rendered by view/siteaudit/siteaudit_import.php (inherits its scope).
- * Expects: $campaign, $siteAudits (SiteAudit[]), $done (int), $runningStatus (string), $langs
+ * Expects: $progressTitle (string), $listUrl (string), $siteAudits (SiteAudit[]), $done (int), $runningStatus (string), $langs
  */
 
-$listUrl = dol_buildpath('/doliagency/view/siteaudit/siteaudit_list.php', 1) . '?search_campaign=' . urlencode($campaign);
-$total   = count($siteAudits);
+$total = count($siteAudits);
 
-print load_fiche_titre(dol_escape_htmltag($campaign), '<a class="button smallpaddingimp" href="' . $listUrl . '">' . $langs->trans('AuditSeeList') . '</a>', 'fa-list-ul');
+print load_fiche_titre(dol_escape_htmltag($progressTitle), '<a class="button smallpaddingimp" href="' . $listUrl . '">' . $langs->trans('AuditSeeList') . '</a>', 'fa-list-ul');
 ?>
 
 <div class="doliagency-campaign" data-run-url="<?php echo dol_buildpath('/doliagency/ajax/siteaudit_run.php', 1); ?>" data-token="<?php echo newToken(); ?>" data-running="<?php echo dol_escape_htmltag($runningStatus); ?>" data-error="<?php echo dol_escape_htmltag($langs->trans('Error')); ?>">

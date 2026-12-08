@@ -186,7 +186,7 @@ if ($action == 'create') {
 
     print load_fiche_titre($langs->trans('NewSiteAudit'), '', 'object_' . $object->picto);
 
-    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '" class="doliagency-audit-form">';
     print '<input type="hidden" name="token" value="' . newToken() . '">';
     print '<input type="hidden" name="action" value="add">';
     if ($backtopageforcancel) {
@@ -206,6 +206,8 @@ if ($action == 'create') {
     print $form->buttonsSaveCancel('AuditRun');
 
     print '</form>';
+
+    require_once __DIR__ . '/../../core/tpl/siteaudit/siteaudit_run_progress.tpl.php';
 }
 
 // Part to edit record
@@ -269,7 +271,16 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
     }
     $captureError = (string) ($auditResult['captures_error'] ?? '');
     $offer       = (!empty($object->offer) && isset(SiteAuditor::OFFERS[$object->offer])) ? SiteAuditor::OFFERS[$object->offer] : [];
-    $offerReason = !empty($auditResult) ? doliagency_siteaudit_offer_reason($auditResult) : '';
+    $offerReason = !empty($auditResult) ? doliagency_siteaudit_offer_reason($auditResult, (string) $object->offer) : '';
+    // The offer may be changed once the audit has proposed one: the panel says when it differs from the recommended one
+    $offerChosen      = $object->isOfferChosen();
+    $recommendedOffer = $object->getRecommendedOffer();
+    $offerChoices     = [];
+    if ($permissiontoadd && !empty($offer)) {
+        foreach (array_keys(SiteAuditor::OFFERS) as $offerCode) {
+            $offerChoices[$offerCode] = doliagency_siteaudit_offer_label($offerCode);
+        }
+    }
     $scoreLevel  = doliagency_siteaudit_score_level($object->score !== null && $object->score !== '' ? (int) $object->score : null);
     $email       = ((int) $object->status === SiteAudit::STATUS_DONE) ? doliagency_siteaudit_proposed_email($object, $user) : [];
     $levels      = [SiteAuditor::CRIT => 'AuditLevelCrit', SiteAuditor::WARN => 'AuditLevelWarn', SiteAuditor::INFO => 'AuditLevelInfo', SiteAuditor::OK => 'AuditLevelOk'];
@@ -314,6 +325,8 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
     print '<div class="clearboth"></div>';
 
     print dol_get_fiche_end();
+
+    require_once __DIR__ . '/../../core/tpl/siteaudit/siteaudit_run_progress.tpl.php';
 
     // Buttons for actions
     print '<div class="tabsAction">';

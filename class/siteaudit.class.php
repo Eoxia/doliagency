@@ -284,6 +284,13 @@ class SiteAudit extends SaturneObject
     public function __construct(DoliDB $db)
     {
         parent::__construct($db, $this->module, $this->element);
+
+        // The list of Saturne edits in place every column it can, noteditable or not: what the audit measured stays read-only
+        foreach ($this->fields as $key => $field) {
+            if (!empty($field['noteditable'])) {
+                $this->fields[$key]['noedit'] = 1;
+            }
+        }
     }
 
     /**
@@ -359,6 +366,117 @@ class SiteAudit extends SaturneObject
     }
 
     /**
+     * Offer the last audit recommended, whatever was chosen since
+     *
+     * @return string Offer code, empty if the site was never audited
+     */
+    public function getRecommendedOffer(): string
+    {
+        return (string) ($this->getResult()['offer'] ?? '');
+    }
+
+    /**
+     * The offer was chosen by hand, not the one the audit recommended
+     *
+     * @return bool True when the offer differs from the recommended one
+     */
+    public function isOfferChosen(): bool
+    {
+        $recommended = $this->getRecommendedOffer();
+
+        return !empty($this->offer) && $recommended !== '' && $this->offer !== $recommended;
+    }
+
+    /**
+     * Change the offer proposed to the prospect, and the amount of its opportunity unless it was changed by hand
+     *
+     * @param  User   $user  User changing the offer
+     * @param  string $offer Offer code, one of SiteAuditor::OFFERS
+     * @return int           > 0 if OK, < 0 if KO
+     */
+    public function setOffer(User $user, string $offer): int
+    {
+        global $langs;
+
+        if (!isset(SiteAuditor::OFFERS[$offer])) {
+            $this->error = $langs->trans('ErrorBadValueForParameter', $offer, 'offer');
+            return -1;
+        }
+        if ($offer === $this->offer) {
+            return 1;
+        }
+
+        $previousAmount = isset(SiteAuditor::OFFERS[(string) $this->offer]) ? SiteAuditor::OFFERS[(string) $this->offer]['monthly'] * SiteAuditor::OFFER_COMMITMENT_MONTHS : null;
+
+        $this->db->begin();
+
+        $this->offer = $offer;
+        if ($this->update($user, 1) < 0) {
+            $this->db->rollback();
+            return -1;
+        }
+
+        if (!empty($this->fk_project)) {
+            require_once DOL_DOCUMENT_ROOT . '/projet/class/project.class.php';
+            $project = new Project($this->db);
+            // An amount typed on the opportunity is the user's: only the one the audit set follows the offer
+            if ($project->fetch((int) $this->fk_project) > 0 && ($previousAmount === null || (float) $project->opp_amount == $previousAmount)) {
+                $project->opp_amount = SiteAuditor::OFFERS[$offer]['monthly'] * SiteAuditor::OFFER_COMMITMENT_MONTHS;
+                if ($project->update($user, 1) < 0) {
+                    $this->db->rollback();
+                    $this->error  = $project->error;
+                    $this->errors = $project->errors;
+                    return -1;
+                }
+            }
+        }
+
+        $this->db->commit();
+
+        // The report already made shows the former offer, and it is the one the proposed mail would join
+        if ($this->getReportPath($user, false) !== '' && $this->generateReport($user) === '') {
+            dol_syslog(__METHOD__ . ' report not made again: ' . $this->error, LOG_WARNING);
+        }
+
+        return 1;
+    }
+
+    /**
+     * Put audits back in the queue: the page of the campaign, else the scheduled job, audits them again
+     *
+     * @param  int[] $ids IDs of the audits
+     * @return int[]      IDs queued, without the audits running right now
+     */
+    public function queueAudits(array $ids): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (empty($ids)) {
+            return [];
+        }
+
+        $sql  = 'UPDATE ' . $this->db->prefix() . $this->table_element . ' SET status = ' . self::STATUS_PENDING;
+        $sql .= ' WHERE rowid IN (' . $this->db->sanitize(implode(',', $ids)) . ')';
+        $sql .= ' AND entity IN (' . getEntity($this->element) . ')';
+        $sql .= ' AND status <> ' . self::STATUS_RUNNING;
+        if (!$this->db->query($sql)) {
+            $this->error = $this->db->lasterror();
+            return [];
+        }
+
+        $queued = [];
+        $sql    = 'SELECT rowid FROM ' . $this->db->prefix() . $this->table_element;
+        $sql   .= ' WHERE rowid IN (' . $this->db->sanitize(implode(',', $ids)) . ')';
+        $sql   .= ' AND entity IN (' . getEntity($this->element) . ')';
+        $sql   .= ' AND status = ' . self::STATUS_PENDING;
+        $resql  = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $queued[] = (int) $obj->rowid;
+        }
+
+        return $queued;
+    }
+
+    /**
      * Mark the audit as running, unless another process already is on it
      *
      * @return bool True when this process may run the audit
@@ -399,6 +517,9 @@ class SiteAudit extends SaturneObject
             dol_delete_dir_recursive($captureDir);
         }
 
+        // An offer chosen by hand is kept by the new audit
+        $chosenOffer = $this->isOfferChosen() ? $this->offer : null;
+
         $auditor = new SiteAuditor();
         $result  = $auditor->audit((string) $this->url, $captureDir);
 
@@ -411,7 +532,7 @@ class SiteAudit extends SaturneObject
         $this->score      = $unreachable ? null : $result['score'];
         $this->nb_crit    = $unreachable ? null : $result['nb_crit'];
         $this->nb_warn    = $unreachable ? null : $result['nb_warn'];
-        $this->offer      = $unreachable ? null : $result['offer'];
+        $this->offer      = $chosenOffer ?? ($unreachable ? null : $result['offer']);
         $this->status     = $unreachable ? self::STATUS_UNREACHABLE : self::STATUS_DONE;
 
         if ($this->update($user, 1) < 0) {
@@ -843,6 +964,23 @@ class SiteAudit extends SaturneObject
         if (!$generate) {
             return '';
         }
+
+        return $this->generateReport($user);
+    }
+
+    /**
+     * Generate a new report of the audit (PDF)
+     *
+     * @param  User   $user User asking (author of the report)
+     * @return string       Full path of the PDF, empty when it could not be made (error in $this->error)
+     */
+    public function generateReport(User $user): string
+    {
+        global $conf, $langs;
+
+        require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
+
+        $dir = ($conf->doliagency->multidir_output[$conf->entity] ?? '') . '/siteauditdocument/' . dol_sanitizeFileName((string) $this->ref);
 
         dol_include_once('/doliagency/class/doliagencydocuments/siteauditdocument.class.php');
         $document = new SiteAuditDocument($this->db);

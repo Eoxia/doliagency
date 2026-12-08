@@ -216,11 +216,17 @@ function doliagency_siteaudit_count_points(array $result): int
  * Why the recommended offer fits the site
  *
  * @param  array<string, mixed> $result Result of the audit
- * @return string                       Sentence
+ * @param  string               $offer  Offer proposed, when it may have been chosen by hand
+ * @return string                       Sentence, empty when the offer proposed is not the recommended one
  */
-function doliagency_siteaudit_offer_reason(array $result): string
+function doliagency_siteaudit_offer_reason(array $result, string $offer = ''): string
 {
     global $langs;
+
+    // The reason argues for the recommended offer: it would contradict an offer chosen by hand
+    if ($offer !== '' && $offer !== ($result['offer'] ?? '')) {
+        return '';
+    }
 
     $pages = (int) ($result['nb_pages'] ?? 1);
     switch ($result['offer'] ?? '') {
@@ -263,6 +269,34 @@ function doliagency_siteaudit_score_badge($score): string
     }
 
     return '<span class="doliagency-score-badge doliagency-score-badge--' . doliagency_siteaudit_score_level((int) $score) . '">' . ((int) $score) . '</span>';
+}
+
+/**
+ * Offer of an audit in the list: a menu to change it once the audit has proposed one
+ *
+ * @param  SiteAudit $audit    Site audit
+ * @param  bool      $canWrite The user may change it
+ * @return string              HTML, empty while no offer is proposed
+ */
+function doliagency_siteaudit_offer_select(SiteAudit $audit, bool $canWrite): string
+{
+    global $langs;
+
+    $current = (string) $audit->offer;
+    if ($current === '' || !isset(SiteAuditor::OFFERS[$current])) {
+        return '';
+    }
+    if (!$canWrite) {
+        return dol_escape_htmltag(doliagency_siteaudit_offer_label($current));
+    }
+
+    $out = '<select class="doliagency-offer-select" data-id="' . ((int) $audit->id) . '" data-url="' . dol_buildpath('/doliagency/ajax/siteaudit_offer.php', 1) . '" aria-label="' . dol_escape_htmltag($langs->trans('AuditChangeOffer')) . '">';
+    foreach (array_keys(SiteAuditor::OFFERS) as $code) {
+        $out .= '<option value="' . dol_escape_htmltag($code) . '"' . ($code === $current ? ' selected' : '') . '>' . dol_escape_htmltag(doliagency_siteaudit_offer_label($code)) . '</option>';
+    }
+    $out .= '</select>';
+
+    return $out;
 }
 
 /**
@@ -396,6 +430,8 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
 
     $offerCode = !empty($object->offer) && isset(SiteAuditor::OFFERS[$object->offer]) ? $object->offer : array_key_first(SiteAuditor::OFFERS);
     $offer     = SiteAuditor::OFFERS[$offerCode];
+    // No reason for an offer chosen by hand: the sentence carries its own space so that none is left alone
+    $reason = doliagency_siteaudit_offer_reason($result, $offerCode);
 
     $replacements = [
         '{firstname}' => trim((string) $object->firstname) !== '' ? ' ' . trim((string) $object->firstname) : '',
@@ -406,7 +442,7 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
         '{offer}'     => doliagency_siteaudit_offer_label($offerCode),
         '{price}'     => price($offer['monthly'], 0, $langs, 1, 0, 0, $conf->currency),
         '{creation}'  => price($offer['creation'], 0, $langs, 1, 0, 0, $conf->currency),
-        '{reason}'    => doliagency_siteaudit_offer_reason($result),
+        '{reason}'    => $reason !== '' ? $reason . ' ' : '',
         '{signature}' => trim($sender->getFullName($langs)),
         '{agency}'    => $mysoc->name,
         '{phone}'     => $mysoc->phone,

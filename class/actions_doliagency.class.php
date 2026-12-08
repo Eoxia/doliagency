@@ -65,7 +65,7 @@ class ActionsDoliAgency
     }
 
     /**
-     * Cells of the site audit list: the score as a colored badge
+     * Cells of the site audit list: the score as a colored badge, the offer as a menu to change it
      *
      * @param  array  $parameters Hook metadata (context, key, val, obj...)
      * @param  object $object     Site audit of the row
@@ -73,11 +73,15 @@ class ActionsDoliAgency
      */
     public function saturnePrintFieldListLoopObject(array $parameters, object $object): int
     {
-        if (preg_match('/\bsiteauditlist\b/', $parameters['context']) && in_array($parameters['key'], ['score', 'date_email'])) {
+        global $user;
+
+        if (preg_match('/\bsiteauditlist\b/', $parameters['context']) && in_array($parameters['key'], ['score', 'date_email', 'offer'])) {
             dol_include_once('/doliagency/lib/doliagency_siteaudit.lib.php');
 
             if ($parameters['key'] == 'score') {
                 $this->results = ['score' => doliagency_siteaudit_score_badge($object->score)];
+            } elseif ($parameters['key'] == 'offer') {
+                $this->results = ['offer' => doliagency_siteaudit_offer_select($object, $user->hasRight('doliagency', 'siteaudit', 'write'))];
             } else {
                 $this->results = ['date_email' => doliagency_siteaudit_email_badge($object)];
             }
@@ -87,7 +91,31 @@ class ActionsDoliAgency
     }
 
     /**
-     * Mass action of the site audit list: send the proposed mail of each checked audit
+     * Class of the site audits, for the core functions that load an object from its type (fetchObjectByElement):
+     * the inline edit of the Saturne list goes through them
+     *
+     * @param  array $parameters Hook metadata (elementType...)
+     * @return int               0 < on error, 0 on success, 1 to replace standard code
+     */
+    public function getElementProperties(array $parameters): int
+    {
+        if (in_array($parameters['elementType'] ?? '', ['siteaudit', 'siteaudit@doliagency'], true)) {
+            $this->results = [
+                'module'        => 'doliagency',
+                'element'       => 'siteaudit',
+                'table_element' => 'doliagency_siteaudit',
+                'subelement'    => 'siteaudit',
+                'classpath'     => 'doliagency/class',
+                'classfile'     => 'siteaudit',
+                'classname'     => 'SiteAudit',
+            ];
+        }
+
+        return 0;
+    }
+
+    /**
+     * Mass actions of the site audit list: audit the checked sites again, send the proposed mail of each checked audit
      *
      * @param  array $parameters Hook metadata (context, etc...)
      * @return int               0 < on error, 0 on success, 1 to replace standard code
@@ -97,8 +125,10 @@ class ActionsDoliAgency
         global $langs, $user;
 
         if (preg_match('/\bsiteauditlist\b/', $parameters['context']) && $user->hasRight('doliagency', 'siteaudit', 'write')) {
+            $rerunLabel      = '<span class="fas fa-redo paddingrightonly"></span>' . $langs->trans('AuditRerun');
             $label           = '<span class="fas fa-paper-plane paddingrightonly"></span>' . $langs->trans('AuditSendProposedEmails');
-            $this->resprints = '<option value="presend_audit_email" data-html="' . dol_escape_htmltag($label) . '">' . $label . '</option>';
+            $this->resprints = '<option value="rerun_audits" data-html="' . dol_escape_htmltag($rerunLabel) . '">' . $rerunLabel . '</option>';
+            $this->resprints .= '<option value="presend_audit_email" data-html="' . dol_escape_htmltag($label) . '">' . $label . '</option>';
         }
 
         return 0;

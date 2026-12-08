@@ -54,6 +54,9 @@ AuditPointsToImprove = To improve
 AuditCms = Technology
 AuditMenuSections = Menu sections
 AuditRecommendedOffer = Recommended offer
+AuditChosenOffer = Chosen offer
+AuditChangeOffer = Change the offer
+AuditOfferRecommendedWas = Offer recommended by the audit: %s
 AuditError = Error
 AuditResult = Result
 AuditOpportunity = Opportunity
@@ -91,6 +94,9 @@ AuditCreateOpportunity = Create the opportunity
 AuditOpportunityCreated = Opportunity %s created
 AuditNotRunYet = This site has not been audited yet.
 AuditRunningNotice = Audit running, the page reloads when it ends (about a minute).
+AuditRunInProgress = Auditing the site…
+AuditRunInProgressHelp = Pages, images, security and screenshots are analysed: it takes about a minute. The card shows up at the end.
+AuditRunFailed = The audit could not be launched. Reload the page to see where it stands.
 AuditUnreachableNotice = The site could not be audited: %s
 AuditErrorInvalidAddress = Invalid site address
 AuditErrorDomainNotFound = The domain %s does not exist or points to no server
@@ -178,6 +184,8 @@ AuditProgress = %s / %s sites audited
 AuditProgressHelp = The audits run in this page, a few at a time: keep it open. The remaining ones will be finished by the scheduled job.
 AuditProgressDone = All sites are audited.
 AuditSeeList = See the audit list
+AuditRerunTitle = Audits run again (%s)
+AuditRerunQueued = %s audit(s) run again
 
 #
 # Opportunity and e-mail
@@ -194,7 +202,7 @@ AuditEmailSubject = Your site %s: %s critical point(s) found
 AuditEmailSubjectNoCritical = Your site %s: a few ideas to improve it
 AuditEmailMorePoints = … and %s more point(s), detailed in the report
 AuditEmailNoBlockingPoint = No blocking point, but several ways to modernize the site
-AuditEmailBody = Hello{firstname},\n\nI ran a free technical audit of your site {domain}{name}. It scores {score}/100.\n\nThe main findings:\n{points}{attachment}\n\nOur {offer} offer, at {price} excl. tax per month, fixes all these points, with no creation fee (instead of {creation}). {reason} Hosting, security, backups, updates and cookie banner are included.\n\nWould you be available for a 15-minute call this week? I will walk you through the report and what we can do for your site.{booking}\n\nBest regards,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
+AuditEmailBody = Hello{firstname},\n\nI ran a free technical audit of your site {domain}{name}. It scores {score}/100.\n\nThe main findings:\n{points}{attachment}\n\nOur {offer} offer, at {price} excl. tax per month, fixes all these points, with no creation fee (instead of {creation}). {reason}Hosting, security, backups, updates and cookie banner are included.\n\nWould you be available for a 15-minute call this week? I will walk you through the report and what we can do for your site.{booking}\n\nBest regards,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
 
 #
 # Scheduled job
