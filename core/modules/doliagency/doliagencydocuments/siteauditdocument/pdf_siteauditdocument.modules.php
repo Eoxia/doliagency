@@ -723,7 +723,7 @@ class pdf_siteauditdocument extends SaturneDocumentModel
      * Screenshot filling a box from its top, cut at the edges, as object-fit: cover; object-position: top
      *
      * @param  TCPDF  $pdf     PDF
-     * @param  string $file    PNG file
+     * @param  string $file    Screenshot, PNG (browser) or JPEG (PageSpeed): the type follows the extension
      * @param  float  $x       Left
      * @param  float  $y       Top
      * @param  float  $w       Width
@@ -744,7 +744,7 @@ class pdf_siteauditdocument extends SaturneDocumentModel
 
         $pdf->StartTransform();
         $pdf->RoundedRect($x, $y, $w, $h, $radius, $corners, 'CNZ');
-        $pdf->Image($file, $x + ($w - $drawW) / 2, $y, $drawW, $drawH, 'PNG', '', '', false, 300, '', false, false, 0, false, false, false);
+        $pdf->Image($file, $x + ($w - $drawW) / 2, $y, $drawW, $drawH, '', '', '', false, 300, '', false, false, 0, false, false, false);
         $pdf->StopTransform();
     }
 

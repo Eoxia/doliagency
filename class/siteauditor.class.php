@@ -28,6 +28,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/files.lib.php';
 
 // Load DoliAgency libraries
 require_once __DIR__ . '/siteauditbrowser.class.php';
+require_once __DIR__ . '/siteauditpagespeed.class.php';
 
 /**
  * Audits the home page of a website and the pages of its menu, the way a visitor and Google see them
@@ -226,9 +227,12 @@ class SiteAuditor
             $this->checkContact($dom);
             $this->explorePages($response['url']);
             $this->weighImages($imageSources);
-            if ($captureDir !== '' && SiteAuditBrowser::findProgram() !== '') {
+            if ($captureDir !== '' && (SiteAuditBrowser::findProgram() !== '' || SiteAuditPageSpeed::isAvailable())) {
                 $this->takeScreenshots($response['url'], $captureDir);
                 $this->concludeScreenshots();
+            } elseif ($captureDir !== '') {
+                // Said on the card: the report goes without screenshots until a browser or a key of PageSpeed is set
+                $this->result['captures_error'] = $langs->transnoentities('AuditCapturesNoSource');
             }
         } catch (Throwable $exception) {
             $this->result['error'] = dol_trunc($exception->getMessage(), 300, 'right', 'UTF-8', 1);
@@ -1240,8 +1244,14 @@ class SiteAuditor
     {
         // Besides the three screens, the parts of the page that prove a finding: the heaviest image, the copyright
         $targets = ['image' => (string) ($this->result['heaviest_image']['url'] ?? ''), 'copyright' => (string) ($this->result['copyright'] ?? '')];
-        $browser = new SiteAuditBrowser();
-        $shots   = $browser->capture($url, $dir, $targets);
+        // A browser on the server, else the screenshots of Google PageSpeed: without the measures only a browser takes
+        if (SiteAuditBrowser::findProgram() !== '') {
+            $shots = (new SiteAuditBrowser())->capture($url, $dir, $targets);
+            $this->result['captures_source'] = 'browser';
+        } else {
+            $shots = (new SiteAuditPageSpeed())->capture($url, $dir, $targets);
+            $this->result['captures_source'] = 'pagespeed';
+        }
 
         $this->result['captures']       = $shots['files'];
         $this->result['captures_date']  = dol_now();

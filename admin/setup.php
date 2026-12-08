@@ -87,6 +87,19 @@ if ($action == 'set_browser' && $user->admin) {
     exit;
 }
 
+// Key of Google PageSpeed: the screenshots of a server without a browser. A secret of the company, set by an administrator
+if ($action == 'set_pagespeed_key' && $user->admin) {
+    $pageSpeedKey = trim(GETPOST('pagespeed_key', 'alphanohtml'));
+    if ($pageSpeedKey === '') {
+        dolibarr_del_const($db, 'DOLIAGENCY_PAGESPEED_API_KEY', $conf->entity);
+    } else {
+        dolibarr_set_const($db, 'DOLIAGENCY_PAGESPEED_API_KEY', $pageSpeedKey, 'chaine', 0, '', $conf->entity);
+    }
+    setEventMessages($langs->trans('SetupSaved'), []);
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
 /*
  * View
  */
@@ -139,6 +152,25 @@ if ($user->admin) {
     print '<input type="hidden" name="token" value="' . newToken() . '">';
     print '<input type="hidden" name="action" value="set_browser">';
     print '<input type="text" name="browser_path" class="minwidth500" value="' . dol_escape_htmltag(getDolGlobalString('DOLIAGENCY_BROWSER_PATH')) . '" placeholder="' . dol_escape_htmltag($browserProgram) . '">';
+    print ' <input type="submit" class="button button-save smallpaddingimp" value="' . dol_escape_htmltag($langs->trans('Save')) . '">';
+    print '</form>';
+}
+
+// Screenshots without a browser: Google PageSpeed, used only when no browser is found
+print load_fiche_titre($langs->trans('DoliAgencyPageSpeed'), '', '');
+print '<p class="opacitymedium">' . $langs->trans('DoliAgencyPageSpeedHelp') . '</p>';
+if ($browserProgram !== '') {
+    print '<p class="opacitymedium"><i class="fas fa-info-circle pictofixedwidth"></i>' . $langs->trans('DoliAgencyPageSpeedUnused') . '</p>';
+} elseif (SiteAuditPageSpeed::isAvailable()) {
+    print '<p><i class="fas fa-check-circle pictofixedwidth doliagency-setup__found"></i>' . $langs->trans('DoliAgencyPageSpeedUsed') . '</p>';
+} else {
+    print '<p class="warning"><i class="fas fa-exclamation-triangle pictofixedwidth"></i>' . $langs->trans('DoliAgencyPageSpeedMissing') . '</p>';
+}
+if ($user->admin) {
+    print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '">';
+    print '<input type="hidden" name="token" value="' . newToken() . '">';
+    print '<input type="hidden" name="action" value="set_pagespeed_key">';
+    print '<input type="password" name="pagespeed_key" class="minwidth500" autocomplete="off" value="' . dol_escape_htmltag(SiteAuditPageSpeed::getApiKey()) . '" placeholder="' . dol_escape_htmltag($langs->trans('DoliAgencyPageSpeedKey')) . '">';
     print ' <input type="submit" class="button button-save smallpaddingimp" value="' . dol_escape_htmltag($langs->trans('Save')) . '">';
     print '</form>';
 }

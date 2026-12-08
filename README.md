@@ -2,9 +2,9 @@
 
 ## Informations
 
-Version du module: 1.2.0
+Version du module: 1.3.0
 
-Dernière mise à jour: 04/12/2026
+Dernière mise à jour: 08/12/2026
 
 Prérequis:
 * PHP min version 7.4
@@ -32,7 +32,9 @@ Audit de sites web et prospection : DoliAgency audite le site d'un prospect, lui
 
 ### Captures d'écran des sites
 
-Les captures sont prises par un navigateur Chrome, Chromium ou Edge installé sur le serveur, piloté en mode headless. Le navigateur est détecté automatiquement ; son chemin peut aussi être indiqué dans la configuration du module. Sans navigateur, le rapport reste complet mais sans captures.
+Les captures sont prises par un navigateur Chrome, Chromium ou Edge installé sur le serveur, piloté en mode headless. Le navigateur est détecté automatiquement ; son chemin peut aussi être indiqué dans la configuration du module.
+
+Sur un serveur sans navigateur (hébergement mutualisé), les captures sont demandées à Google PageSpeed Insights : ordinateur, téléphone, bas de page et image la plus lourde encadrée. Il faut une clé d'API gratuite (Google Cloud, « PageSpeed Insights API », 25 000 analyses par jour) à coller dans la configuration du module ; chaque audit prend alors 20 à 40 secondes de plus. Les mesures que seul un navigateur piloté prend (largeur de la page sur téléphone et tablette, boutons d'action, petit texte, copyright encadré) ne sont pas faites. Sans navigateur ni clé, le rapport reste complet mais sans captures.
 
 ### Intégrations facultatives
 
@@ -49,7 +51,7 @@ La traduction de ce module peut être définie manuellement en éditant les fich
 ### Méthode 1 :
 
 - Depuis le menu "Déployer/Installer un module externe" de Dolibarr :
-- Glisser l'archive ZIP 'module_doliagency-1.2.0' et cliquer sur "SEND"
+- Glisser l'archive ZIP 'module_doliagency-1.3.0' et cliquer sur "SEND"
 - Activer le module dans la liste des Modules/Applications installés
 
 ### Méthode 2 :
