@@ -75,7 +75,7 @@ class modDoliAgency extends DolibarrModules
         $this->editor_name = 'Eoxia';
         $this->editor_url  = 'https://eoxia.com';
 
-        $this->version = '1.2.0';
+        $this->version = '1.3.0';
 
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 

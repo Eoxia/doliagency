@@ -1,5 +1,11 @@
 # CHANGELOG DOLIAGENCY FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.3.0
+
+- Captures sans navigateur sur le serveur : demandées à Google PageSpeed Insights avec une clé d'API (configuration du module) ; ordinateur, téléphone, bas de page et image la plus lourde encadrée, découpés dans la capture pleine page
+- La fiche dit pourquoi un audit n'a pas de captures (ni navigateur ni clé)
+- Rapport PDF : captures JPEG acceptées (type déduit de l'extension), PDF bien plus léger
+
 ## 1.2.0
 
 - Formule modifiable dans la liste (le changement ne s'enregistrait pas) et sur la fiche ; le montant de l'opportunité suit tant qu'il n'a pas été changé à la main ; une formule choisie est gardée par un nouvel audit
