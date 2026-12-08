@@ -45,6 +45,8 @@ saturne_load_langs();
 $action   = GETPOST('action', 'aZ09');
 $campaign = GETPOST('campaign', 'alphanohtml');
 $siteList = GETPOST('site_list', 'restricthtml');
+// The progress of a campaign is a plain link, without action: a GET action needs a token from CSRF protection level 3
+$shownCampaign = GETPOST('campaign', 'alphanohtml', 1);
 
 // Initialize technical objects
 $object = new SiteAudit($db);
@@ -69,7 +71,7 @@ if (empty($resHook) && $action == 'add_campaign') {
     $text     = '';
     $fileName = '';
     if (!empty($_FILES['site_file']['tmp_name']) && is_uploaded_file($_FILES['site_file']['tmp_name'])) {
-        $fileName = dol_sanitize_filename($_FILES['site_file']['name']);
+        $fileName = dol_sanitizeFileName($_FILES['site_file']['name']);
         $raw      = (string) file_get_contents($_FILES['site_file']['tmp_name']);
         // Excel exports are often in Windows-1252
         $text = mb_check_encoding($raw, 'UTF-8') ? $raw : mb_convert_encoding($raw, 'UTF-8', 'Windows-1252');
@@ -89,8 +91,10 @@ if (empty($resHook) && $action == 'add_campaign') {
             $siteAudit           = new SiteAudit($db);
             $siteAudit->url      = $site['url'];
             $siteAudit->label    = $site['label'];
-            $siteAudit->email    = $site['email'];
-            $siteAudit->campaign = $campaign;
+            $siteAudit->firstname = $site['firstname'];
+            $siteAudit->lastname  = $site['lastname'];
+            $siteAudit->email     = $site['email'];
+            $siteAudit->campaign  = $campaign;
             $siteAudit->status   = SiteAudit::STATUS_PENDING;
             if ($siteAudit->create($user) <= 0) {
                 setEventMessages($siteAudit->error, $siteAudit->errors, 'errors');
@@ -104,7 +108,7 @@ if (empty($resHook) && $action == 'add_campaign') {
         } else {
             $db->commit();
             setEventMessages($langs->trans('AuditImportCreated', count($sites)), []);
-            header('Location: ' . $_SERVER['PHP_SELF'] . '?action=progress&campaign=' . urlencode($campaign));
+            header('Location: ' . $_SERVER['PHP_SELF'] . '?campaign=' . urlencode($campaign));
             exit;
         }
     }
@@ -117,7 +121,8 @@ if (empty($resHook) && $action == 'add_campaign') {
 $title = $langs->trans('NewAuditCampaign');
 saturne_header(0, '', $title, '', '', 0, 0, [], [], '', 'mod-' . $object->module . '-' . $object->element);
 
-if ($action == 'progress' && $campaign !== '') {
+if ($shownCampaign !== '') {
+    $campaign   = $shownCampaign;
     $siteAudits = $object->fetchAll('ASC', 'rowid', 0, 0, ['customsql' => "t.campaign = '" . $db->escape($campaign) . "' AND t.status >= 0"]);
     $siteAudits = is_array($siteAudits) ? $siteAudits : [];
 
