@@ -398,6 +398,7 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
     $offer     = SiteAuditor::OFFERS[$offerCode];
 
     $replacements = [
+        '{firstname}' => trim((string) $object->firstname) !== '' ? ' ' . trim((string) $object->firstname) : '',
         '{domain}'    => $domain,
         '{name}'      => !empty($object->label) ? ' (' . $object->label . ')' : '',
         '{score}'     => (string) $object->score,

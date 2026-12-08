@@ -99,6 +99,8 @@ class SiteAudit extends SaturneObject
         'label'         => ['type' => 'varchar(255)', 'label' => 'AuditCompanyName', 'enabled' => 1, 'position' => 70,  'notnull' => 0, 'visible' => 1, 'searchall' => 1, 'showoncombobox' => 2, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax200', 'autofocusoncreate' => 1],
         'url'           => ['type' => 'url',          'label' => 'AuditWebsite',     'enabled' => 1, 'position' => 80,  'notnull' => 1, 'visible' => 1, 'searchall' => 1, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax200'],
         'domain'        => ['type' => 'varchar(255)', 'label' => 'AuditDomain',      'enabled' => 1, 'position' => 85,  'notnull' => 0, 'visible' => 0, 'noteditable' => 1, 'index' => 1],
+        'firstname'     => ['type' => 'varchar(50)',  'label' => 'Firstname',        'enabled' => 1, 'position' => 87,  'notnull' => 0, 'visible' => -1, 'searchall' => 1, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax150'],
+        'lastname'      => ['type' => 'varchar(50)',  'label' => 'Lastname',         'enabled' => 1, 'position' => 88,  'notnull' => 0, 'visible' => -1, 'searchall' => 1, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax150'],
         'email'         => ['type' => 'mail',         'label' => 'Email',            'enabled' => 1, 'position' => 90,  'notnull' => 0, 'visible' => 1, 'searchall' => 1, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax200'],
         'campaign'      => ['type' => 'varchar(128)', 'label' => 'AuditCampaign',    'enabled' => 1, 'position' => 100, 'notnull' => 0, 'visible' => 1, 'searchall' => 1, 'css' => 'minwidth300 maxwidth500 widthcentpercentminusx', 'csslist' => 'tdoverflowmax150'],
         'date_audit'    => ['type' => 'datetime',     'label' => 'AuditDate',        'enabled' => 1, 'position' => 110, 'notnull' => 0, 'visible' => 5, 'noteditable' => 1],
@@ -177,6 +179,16 @@ class SiteAudit extends SaturneObject
      * @var string|null Contact email of the company
      */
     public $email;
+
+    /**
+     * @var string|null First name of the contact at the company
+     */
+    public $firstname;
+
+    /**
+     * @var string|null Last name of the contact at the company
+     */
+    public $lastname;
 
     /**
      * @var string|null Campaign: list of sites audited together
@@ -497,6 +509,8 @@ class SiteAudit extends SaturneObject
             }
         }
 
+        $contactId = $this->findOrCreateContact($user, $socid);
+
         $projectId = $this->findOpportunity();
         if ($projectId <= 0) {
             $project = new Project($this->db);
@@ -535,6 +549,10 @@ class SiteAudit extends SaturneObject
                 return -1;
             }
             $project->add_contact($user->id, 'PROJECTLEADER', 'internal');
+            // The contact of an opportunity in ReedCRM, else the project leader on the customer side (core types)
+            if ($contactId > 0 && $project->add_contact($contactId, 'PROJECTADDRESS', 'external') < 0) {
+                $project->add_contact($contactId, 'PROJECTLEADER', 'external');
+            }
         }
 
         $this->fk_soc     = $socid > 0 ? $socid : null;
@@ -586,6 +604,56 @@ class SiteAudit extends SaturneObject
         }
 
         return 0;
+    }
+
+    /**
+     * Contact named by the list of sites, at the prospect: the same person is not added twice
+     *
+     * @param  User $user  User creating the contact
+     * @param  int  $socid ID of the prospect, 0 if it could not be created
+     * @return int         ID of the contact, 0 when the list names nobody or the contact is refused
+     */
+    private function findOrCreateContact(User $user, int $socid): int
+    {
+        $firstname = trim((string) $this->firstname);
+        $lastname  = trim((string) $this->lastname);
+        if ($firstname === '' && $lastname === '') {
+            return 0;
+        }
+        $email = trim((string) $this->email);
+        $email = isValidEmail($email) ? $email : '';
+
+        if ($socid > 0) {
+            $sameName = "LOWER(firstname) = '" . $this->db->escape(mb_strtolower($firstname)) . "' AND LOWER(lastname) = '" . $this->db->escape(mb_strtolower($lastname)) . "'";
+            $sql      = 'SELECT rowid FROM ' . $this->db->prefix() . 'socpeople';
+            $sql     .= ' WHERE entity IN (' . getEntity('contact') . ')';
+            $sql     .= ' AND fk_soc = ' . $socid;
+            $sql     .= ' AND (' . ($email !== '' ? "email = '" . $this->db->escape($email) . "' OR " : '') . '(' . $sameName . '))';
+            $sql     .= ' ORDER BY rowid ASC';
+            $sql     .= $this->db->plimit(1);
+            $resql = $this->db->query($sql);
+            if ($resql && ($obj = $this->db->fetch_object($resql))) {
+                return (int) $obj->rowid;
+            }
+        }
+
+        require_once DOL_DOCUMENT_ROOT . '/contact/class/contact.class.php';
+
+        $contact             = new Contact($this->db);
+        $contact->socid      = $socid;
+        $contact->firstname  = $firstname;
+        $contact->lastname   = $lastname;
+        $contact->name_alias = '';
+        $contact->email      = $email;
+        $contact->status     = 1;
+        $contactId = $contact->create($user);
+        // A contact refused by the setup (mandatory fields) does not block the opportunity
+        if ($contactId <= 0) {
+            dol_syslog(__METHOD__ . ' contact not created: ' . $contact->error, LOG_WARNING);
+            return 0;
+        }
+
+        return (int) $contactId;
     }
 
     /**
@@ -878,7 +946,7 @@ class SiteAudit extends SaturneObject
      * Read a list of sites: a CSV (comma, semicolon or tab, with or without header) or one address per line
      *
      * @param  string                                              $text Text of the file and of the pasted list
-     * @return array<int, array{url: string, label: string, email: string}> Sites, without duplicates
+     * @return array<int, array{url: string, label: string, firstname: string, lastname: string, email: string}> Sites, without duplicates
      */
     public static function parseSiteList(string $text): array
     {
@@ -918,37 +986,27 @@ class SiteAudit extends SaturneObject
             return [];
         }
 
-        $urlColumn   = null;
-        $nameColumn  = null;
-        $emailColumn = null;
-        foreach ($lines[0] as $index => $header) {
-            $header = mb_strtolower($header);
-            if ($emailColumn === null && in_array($header, ['email', 'e-mail', 'mail', 'courriel', 'adresse email', 'adresse e-mail'])) {
-                $emailColumn = $index;
-            }
-            if ($urlColumn === null && in_array($header, ['url', 'site', 'site web', 'site internet', 'adresse', 'website', 'domaine'])) {
-                $urlColumn = $index;
-            }
-            if ($nameColumn === null && in_array($header, ['nom', 'entreprise', 'société', 'societe', 'client', 'raison sociale', 'name'])) {
-                $nameColumn = $index;
-            }
-        }
-        if ($urlColumn !== null) {
+        $columns = self::headerColumns($lines[0]);
+        if ($columns['url'] !== null) {
             array_shift($lines);
         } else {
             // No header recognized: each column is guessed from its content
-            [$urlColumn, $nameColumn, $emailColumn] = self::guessColumns($lines);
-            if ($urlColumn === null) {
+            [$columns['url'], $columns['company'], $columns['email']] = self::guessColumns($lines);
+            if ($columns['url'] === null) {
                 return [];
             }
-            if (!self::looksLikeSite($lines[0][$urlColumn] ?? '')) {
+            if (!self::looksLikeSite($lines[0][$columns['url']] ?? '')) {
                 array_shift($lines);
             }
         }
 
+        $cell = function (array $cells, string $key, int $maxLength) use ($columns): string {
+            return $columns[$key] !== null ? dol_trunc($cells[$columns[$key]] ?? '', $maxLength, 'right', 'UTF-8', 1) : '';
+        };
+
         $sites = [];
         foreach ($lines as $cells) {
-            $raw = $cells[$urlColumn] ?? '';
+            $raw = $cells[$columns['url']] ?? '';
             if (!self::looksLikeSite($raw)) {
                 continue;
             }
@@ -956,16 +1014,67 @@ class SiteAudit extends SaturneObject
             if ($url === '' || isset($sites[$url])) {
                 continue;
             }
-            $email = $emailColumn !== null ? preg_replace('~^mailto:~i', '', $cells[$emailColumn] ?? '') : '';
+            $email = preg_replace('~^mailto:~i', '', $cell($cells, 'email', 255));
 
             $sites[$url] = [
-                'url'   => $url,
-                'label' => $nameColumn !== null ? ($cells[$nameColumn] ?? '') : '',
-                'email' => strpos($email, '@') !== false ? $email : '',
+                'url'       => $url,
+                'label'     => $cell($cells, 'company', 255),
+                'firstname' => $cell($cells, 'firstname', 50),
+                'lastname'  => $cell($cells, 'lastname', 50),
+                'email'     => strpos($email, '@') !== false ? $email : '',
             ];
         }
 
         return array_values($sites);
+    }
+
+    /**
+     * Columns named by the first line of a list
+     *
+     * A "nom" column is the last name of the contact when the list also has a first name or a company, the name of the
+     * company otherwise: "email;site;prenom;nom;societe" and "url;nom" are both lists in use
+     *
+     * @param  string[]                                                                     $headers Cells of the first line
+     * @return array{url: ?int, company: ?int, firstname: ?int, lastname: ?int, email: ?int}         Index of each column, null if absent
+     */
+    private static function headerColumns(array $headers): array
+    {
+        $names = array_map(function ($header) {
+            return trim(preg_replace('~[\s_.\'-]+~', ' ', mb_strtolower(dol_string_unaccent((string) $header))));
+        }, $headers);
+
+        // Candidates by order of preference: "adresse" is a website only when no column says so more clearly
+        $candidates = [
+            'url'       => ['url', 'site', 'site web', 'site internet', 'website', 'web', 'domaine', 'domain', 'adresse'],
+            'company'   => ['societe', 'entreprise', 'raison sociale', 'nom de la societe', 'nom de l entreprise', 'nom entreprise', 'company', 'organisation', 'organization', 'structure', 'etablissement', 'client'],
+            'firstname' => ['prenom', 'first name', 'firstname'],
+            'lastname'  => ['nom de famille', 'last name', 'lastname', 'surname'],
+            'email'     => ['email', 'e mail', 'mail', 'courriel', 'adresse email', 'adresse e mail', 'adresse mail'],
+            'name'      => ['nom', 'name'],
+        ];
+
+        $columns = [];
+        foreach ($candidates as $key => $list) {
+            $columns[$key] = null;
+            foreach ($list as $candidate) {
+                $index = array_search($candidate, $names, true);
+                if ($index !== false && !in_array($index, $columns, true)) {
+                    $columns[$key] = $index;
+                    break;
+                }
+            }
+        }
+
+        if ($columns['name'] !== null) {
+            if ($columns['lastname'] === null && ($columns['firstname'] !== null || $columns['company'] !== null)) {
+                $columns['lastname'] = $columns['name'];
+            } elseif ($columns['company'] === null) {
+                $columns['company'] = $columns['name'];
+            }
+        }
+        unset($columns['name']);
+
+        return $columns;
     }
 
     /**

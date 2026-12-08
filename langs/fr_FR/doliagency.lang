@@ -43,6 +43,7 @@ NewSiteAudit = Nouvel audit de site
 NewSiteaudit = Nouvel audit de site
 NewAuditCampaign = Nouvelle campagne d'audit
 AuditCompanyName = Entreprise
+AuditContact = Contact
 AuditWebsite = Site web
 AuditDomain = Domaine
 AuditCampaign = Campagne
@@ -165,7 +166,7 @@ AuditCategoryPerf = Vitesse de chargement
 # Campaign
 #
 
-AuditImportHelp = Déposez un fichier CSV (colonne url, et nom ou email si vous voulez ; virgule ou point-virgule, export Excel accepté) ou collez simplement les adresses, une par ligne. Chaque site devient un audit, puis un prospect et une opportunité.
+AuditImportHelp = Déposez un fichier CSV (colonne site, et si vous voulez societe, prenom, nom et email ; virgule ou point-virgule, export Excel accepté) ou collez simplement les adresses, une par ligne. Chaque site devient un audit, puis un prospect avec son contact et une opportunité.
 AuditImportFile = Fichier CSV
 AuditImportList = Adresses des sites
 AuditImportListPlaceholder = www.exemple.fr
@@ -193,7 +194,7 @@ AuditEmailSubject = Votre site %s : %s point(s) critique(s) relevé(s)
 AuditEmailSubjectNoCritical = Votre site %s : quelques pistes d'amélioration
 AuditEmailMorePoints = … et %s autre(s) point(s), détaillés dans le rapport
 AuditEmailNoBlockingPoint = Aucun point bloquant, mais plusieurs pistes pour moderniser le site
-AuditEmailBody = Bonjour,\n\nJ'ai réalisé un audit technique gratuit de votre site {domain}{name}. Il obtient un score de {score}/100.\n\nLes principaux points relevés :\n{points}{attachment}\n\nNotre formule {offer}, à {price} HT par mois, règle l'ensemble de ces points, sans frais de création (au lieu de {creation}). {reason} Hébergement, sécurité, sauvegardes, mises à jour et bandeau cookies sont compris.\n\nSeriez-vous disponible pour un échange de 15 minutes cette semaine ? Je vous présenterai le rapport et ce que nous pouvons faire pour votre site.{booking}\n\nBien cordialement,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
+AuditEmailBody = Bonjour{firstname},\n\nJ'ai réalisé un audit technique gratuit de votre site {domain}{name}. Il obtient un score de {score}/100.\n\nLes principaux points relevés :\n{points}{attachment}\n\nNotre formule {offer}, à {price} HT par mois, règle l'ensemble de ces points, sans frais de création (au lieu de {creation}). {reason} Hébergement, sécurité, sauvegardes, mises à jour et bandeau cookies sont compris.\n\nSeriez-vous disponible pour un échange de 15 minutes cette semaine ? Je vous présenterai le rapport et ce que nous pouvons faire pour votre site.{booking}\n\nBien cordialement,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
 
 #
 # Scheduled job

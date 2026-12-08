@@ -25,6 +25,8 @@ CREATE TABLE llx_doliagency_siteaudit(
   label         varchar(255),
   url           varchar(255) NOT NULL,
   domain        varchar(255),
+  firstname     varchar(50),
+  lastname      varchar(50),
   email         varchar(255),
   campaign      varchar(128),
   date_audit    datetime,

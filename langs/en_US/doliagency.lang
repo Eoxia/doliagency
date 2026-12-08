@@ -43,6 +43,7 @@ NewSiteAudit = New site audit
 NewSiteaudit = New site audit
 NewAuditCampaign = New audit campaign
 AuditCompanyName = Company
+AuditContact = Contact
 AuditWebsite = Website
 AuditDomain = Domain
 AuditCampaign = Campaign
@@ -165,7 +166,7 @@ AuditCategoryPerf = Loading speed
 # Campaign
 #
 
-AuditImportHelp = Drop a CSV file (url column, plus name or email if you wish; comma or semicolon, Excel export accepted) or simply paste the addresses, one per line. Each site becomes an audit, then a prospect and an opportunity.
+AuditImportHelp = Drop a CSV file (site column, plus company, first name, last name and email if you wish; comma or semicolon, Excel export accepted) or simply paste the addresses, one per line. Each site becomes an audit, then a prospect with its contact and an opportunity.
 AuditImportFile = CSV file
 AuditImportList = Site addresses
 AuditImportListPlaceholder = www.example.com
@@ -193,7 +194,7 @@ AuditEmailSubject = Your site %s: %s critical point(s) found
 AuditEmailSubjectNoCritical = Your site %s: a few ideas to improve it
 AuditEmailMorePoints = … and %s more point(s), detailed in the report
 AuditEmailNoBlockingPoint = No blocking point, but several ways to modernize the site
-AuditEmailBody = Hello,\n\nI ran a free technical audit of your site {domain}{name}. It scores {score}/100.\n\nThe main findings:\n{points}{attachment}\n\nOur {offer} offer, at {price} excl. tax per month, fixes all these points, with no creation fee (instead of {creation}). {reason} Hosting, security, backups, updates and cookie banner are included.\n\nWould you be available for a 15-minute call this week? I will walk you through the report and what we can do for your site.{booking}\n\nBest regards,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
+AuditEmailBody = Hello{firstname},\n\nI ran a free technical audit of your site {domain}{name}. It scores {score}/100.\n\nThe main findings:\n{points}{attachment}\n\nOur {offer} offer, at {price} excl. tax per month, fixes all these points, with no creation fee (instead of {creation}). {reason} Hosting, security, backups, updates and cookie banner are included.\n\nWould you be available for a 15-minute call this week? I will walk you through the report and what we can do for your site.{booking}\n\nBest regards,\n\n{signature}\n{agency} · {phone}\n{email} · {website}
 
 #
 # Scheduled job

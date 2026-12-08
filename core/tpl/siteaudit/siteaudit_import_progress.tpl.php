@@ -44,6 +44,7 @@ print load_fiche_titre(dol_escape_htmltag($campaign), '<a class="button smallpad
             <tr class="liste_titre">
                 <th><?php echo $langs->trans('Ref'); ?></th>
                 <th><?php echo $langs->trans('AuditCompanyName'); ?></th>
+                <th><?php echo $langs->trans('AuditContact'); ?></th>
                 <th><?php echo $langs->trans('AuditWebsite'); ?></th>
                 <th class="center"><?php echo $langs->trans('AuditScore'); ?></th>
                 <th><?php echo $langs->trans('AuditRecommendedOffer'); ?></th>
@@ -55,6 +56,7 @@ print load_fiche_titre(dol_escape_htmltag($campaign), '<a class="button smallpad
                 <tr class="oddeven doliagency-campaign__row" data-id="<?php echo $siteAudit->id; ?>" data-pending="<?php echo $pending ? 1 : 0; ?>">
                     <td class="nowraponall"><?php echo $siteAudit->getNomUrl(1); ?></td>
                     <td class="tdoverflowmax200"><?php echo dol_escape_htmltag($siteAudit->label); ?></td>
+                    <td class="tdoverflowmax150"><?php echo dol_escape_htmltag(dolGetFirstLastname((string) $siteAudit->firstname, (string) $siteAudit->lastname)); ?></td>
                     <td class="tdoverflowmax200"><?php echo dol_print_url($siteAudit->url, '_blank', 40); ?></td>
                     <td class="center doliagency-campaign__score"><?php echo doliagency_siteaudit_score_badge($siteAudit->score); ?></td>
                     <td class="doliagency-campaign__offer"><?php echo dol_escape_htmltag(doliagency_siteaudit_offer_label((string) $siteAudit->offer)); ?></td>
