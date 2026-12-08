@@ -2,7 +2,7 @@
 
 ## Informations
 
-Version du module: 1.1.0
+Version du module: 1.2.0
 
 Dernière mise à jour: 04/12/2026
 
@@ -49,7 +49,7 @@ La traduction de ce module peut être définie manuellement en éditant les fich
 ### Méthode 1 :
 
 - Depuis le menu "Déployer/Installer un module externe" de Dolibarr :
-- Glisser l'archive ZIP 'module_doliagency-1.1.0' et cliquer sur "SEND"
+- Glisser l'archive ZIP 'module_doliagency-1.2.0' et cliquer sur "SEND"
 - Activer le module dans la liste des Modules/Applications installés
 
 ### Méthode 2 :

@@ -35,6 +35,13 @@ window.doliagency.siteaudit = {};
 window.doliagency.siteaudit.parallelAudits = 3;
 
 /**
+ * Usual length of an audit, in seconds: the bar nears its end around three times this
+ *
+ * @type {Number}
+ */
+window.doliagency.siteaudit.usualAuditSeconds = 25;
+
+/**
  * Siteaudit init
  *
  * @returns {void}
@@ -53,6 +60,135 @@ window.doliagency.siteaudit.init = function() {
 window.doliagency.siteaudit.event = function() {
   $(document).on('click', '.doliagency-copy', window.doliagency.siteaudit.copyText);
   $(document).on('click', '.doliagency-open-link', window.doliagency.siteaudit.openLink);
+  $(document).on('change', '.doliagency-offer-select', window.doliagency.siteaudit.changeOffer);
+  $(document).on('click', '#doliagency-run-audit', window.doliagency.siteaudit.runFromCard);
+  $(document).on('submit', '.doliagency-audit-form', window.doliagency.siteaudit.runFromForm);
+};
+
+/**
+ * Change the offer of an audit: the card is reloaded (price, mail, report follow it), the cell of the list flashes
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.changeOffer = function() {
+  const select = $(this);
+  const cell   = select.closest('td').length ? select.closest('td') : select.parent();
+
+  select.prop('disabled', true);
+  $.ajax({
+    url: select.data('url'),
+    type: 'POST',
+    data: {id: select.data('id'), offer: select.val(), token: window.saturne.toolbox.getToken()},
+    dataType: 'json'
+  }).done(function() {
+    if (select.data('reload')) {
+      window.location.reload();
+      return;
+    }
+    window.doliagency.siteaudit.flash(cell, true);
+  }).fail(function() {
+    window.doliagency.siteaudit.flash(cell, false);
+  }).always(function() {
+    select.prop('disabled', false);
+  });
+};
+
+/**
+ * Flash a cell green or red, with the feedback classes of the inline edit of Saturne
+ *
+ * @param   {jQuery}  cell Cell
+ * @param   {Boolean} ok   The change was saved
+ * @returns {void}
+ */
+window.doliagency.siteaudit.flash = function(cell, ok) {
+  cell.removeClass('ce-valid ce-invalid').addClass(ok ? 'ce-valid' : 'ce-invalid');
+  setTimeout(function() {
+    cell.removeClass('ce-valid ce-invalid');
+  }, 1500);
+};
+
+/**
+ * Run the audit of the card without leaving it: the bar moves while the server works, then the card is reloaded
+ *
+ * @param   {Event} event Click on the button
+ * @returns {void}
+ */
+window.doliagency.siteaudit.runFromCard = function(event) {
+  const progress = $('.doliagency-run-progress');
+  const button   = $(this);
+  if (!progress.length || button.hasClass('butActionRefused')) {
+    return;
+  }
+  event.preventDefault();
+
+  $('.tabsAction .butAction').addClass('doliagency-run-progress__locked');
+  window.doliagency.siteaudit.showProgress(progress);
+
+  const id = new URL(button.attr('href'), window.location.href).searchParams.get('id');
+  $.ajax({
+    url: progress.data('run-url'),
+    type: 'POST',
+    data: {id: id, token: progress.data('token')},
+    dataType: 'json'
+  }).done(function() {
+    window.location.href = window.location.pathname + '?id=' + encodeURIComponent(id);
+  }).fail(function(xhr) {
+    window.doliagency.siteaudit.stopProgress(progress, (xhr.responseJSON && xhr.responseJSON.error) || progress.data('error'));
+    $('.tabsAction .butAction').removeClass('doliagency-run-progress__locked');
+  });
+};
+
+/**
+ * The form of a new audit waits for the audit before showing the card: the bar tells it is working
+ *
+ * @param   {Event} event Submit of the form
+ * @returns {void}
+ */
+window.doliagency.siteaudit.runFromForm = function(event) {
+  const submitter = event.originalEvent && event.originalEvent.submitter;
+  if (submitter && submitter.name === 'cancel') {
+    return;
+  }
+  $(this).find('[type="submit"]').prop('disabled', true);
+  // The disabled button would not send its name: the controller needs it to tell saving from cancelling
+  if (submitter && submitter.name) {
+    $(this).append($('<input type="hidden">').attr('name', submitter.name).val(submitter.value));
+  }
+  window.doliagency.siteaudit.showProgress($('.doliagency-run-progress'));
+};
+
+/**
+ * Show the bar and move it towards its end on the usual length of an audit, never reaching it
+ *
+ * @param   {jQuery} progress Block of the bar
+ * @returns {void}
+ */
+window.doliagency.siteaudit.showProgress = function(progress) {
+  const start = Date.now();
+  const bar   = progress.find('.doliagency-run-progress__bar');
+
+  progress.removeClass('hideobject doliagency-run-progress--failed');
+  progress.get(0).scrollIntoView({block: 'center', behavior: 'smooth'});
+  clearInterval(progress.data('timer'));
+  progress.data('timer', setInterval(function() {
+    const seconds = (Date.now() - start) / 1000;
+    bar.val(Math.round(95 * (1 - Math.exp(-seconds / window.doliagency.siteaudit.usualAuditSeconds))));
+    progress.find('.doliagency-run-progress__elapsed').text(Math.floor(seconds) + ' s');
+  }, 500));
+};
+
+/**
+ * Stop the bar on an error
+ *
+ * @param   {jQuery} progress Block of the bar
+ * @param   {String} message  Why the audit failed
+ * @returns {void}
+ */
+window.doliagency.siteaudit.stopProgress = function(progress, message) {
+  clearInterval(progress.data('timer'));
+  progress.addClass('doliagency-run-progress--failed');
+  progress.find('.fa-spinner').removeClass('fa-spinner fa-spin').addClass('fa-exclamation-triangle');
+  progress.find('.doliagency-run-progress__label').text(message);
 };
 
 /**

@@ -169,6 +169,14 @@ if (empty($resHook)) {
         $massaction = '';
     }
 
+    // Audit the checked sites again: back in the queue, then run from the page of progress (else by the scheduled job)
+    if ($massaction == 'rerun_audits' && $permissiontoadd && !empty($toselect)) {
+        $queued = $object->queueAudits($toselect);
+        setEventMessages($langs->trans('AuditRerunQueued', count($queued)), [], !empty($queued) ? 'mesgs' : 'warnings');
+        header('Location: ' . dol_buildpath('/doliagency/view/siteaudit/siteaudit_import.php', 1) . '?audits=' . implode(',', array_map('intval', $toselect)));
+        exit;
+    }
+
     // Mass sending of the proposed mails: only the audits done, with an address, and not sent yet
     if ($action == 'send_audit_emails' && $confirm == 'yes' && $permissiontoadd && !empty($toselect)) {
         $senderKey = GETPOST('doliagency_sender', 'alphanohtml');

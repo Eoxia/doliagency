@@ -22,7 +22,8 @@
  * \brief   Score of the audit and recommended offer, right part of the card
  *
  * Rendered by view/siteaudit/siteaudit_card.php (inherits its scope).
- * Expects: $object (SiteAudit), $offer (array, empty when none), $offerReason (string), $scoreLevel (string), $conf, $langs
+ * Expects: $object (SiteAudit), $offer (array, empty when none), $offerReason (string), $offerChosen (bool), $recommendedOffer (string),
+ *          $offerChoices (array, empty when the offer cannot be changed), $scoreLevel (string), $conf, $langs
  */
 
 if ((int) $object->status === SiteAudit::STATUS_RUNNING) : ?>
@@ -49,14 +50,24 @@ if ((int) $object->status === SiteAudit::STATUS_RUNNING) : ?>
         </div>
         <?php if (!empty($offer)) : ?>
             <div class="doliagency-offer">
-                <div class="doliagency-offer__label"><?php echo $langs->trans('AuditRecommendedOffer'); ?></div>
-                <div class="doliagency-offer__name"><?php echo dol_escape_htmltag(doliagency_siteaudit_offer_label($object->offer)); ?></div>
+                <div class="doliagency-offer__label"><?php echo $langs->trans($offerChosen ? 'AuditChosenOffer' : 'AuditRecommendedOffer'); ?></div>
+                <?php if (!empty($offerChoices)) : ?>
+                    <select class="doliagency-offer__name doliagency-offer-select" data-id="<?php echo $object->id; ?>" data-url="<?php echo dol_buildpath('/doliagency/ajax/siteaudit_offer.php', 1); ?>" data-reload="1" aria-label="<?php echo dol_escape_htmltag($langs->trans('AuditChangeOffer')); ?>">
+                        <?php foreach ($offerChoices as $offerCode => $offerLabel) : ?>
+                            <option value="<?php echo dol_escape_htmltag($offerCode); ?>"<?php echo $offerCode === $object->offer ? ' selected' : ''; ?>><?php echo dol_escape_htmltag($offerLabel); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else : ?>
+                    <div class="doliagency-offer__name"><?php echo dol_escape_htmltag(doliagency_siteaudit_offer_label($object->offer)); ?></div>
+                <?php endif; ?>
                 <div class="doliagency-offer__price"><?php echo $langs->trans('AuditOfferPerMonth', price($offer['monthly'], 0, $langs, 1, 0, 0, $conf->currency)); ?></div>
                 <div class="doliagency-offer__meta">
                     <?php echo $langs->trans('AuditOfferCreationWaived', price($offer['creation'], 0, $langs, 1, 0, 0, $conf->currency)) . ' · ' . $langs->trans('AuditOfferCommitment', SiteAuditor::OFFER_COMMITMENT_MONTHS); ?>
                 </div>
                 <?php if ($offerReason !== '') : ?>
                     <div class="doliagency-offer__reason"><?php echo dol_escape_htmltag($offerReason); ?></div>
+                <?php elseif ($offerChosen) : ?>
+                    <div class="doliagency-offer__reason"><?php echo dol_escape_htmltag($langs->trans('AuditOfferRecommendedWas', doliagency_siteaudit_offer_label($recommendedOffer))); ?></div>
                 <?php endif; ?>
             </div>
         <?php endif; ?>

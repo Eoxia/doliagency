@@ -75,7 +75,7 @@ class modDoliAgency extends DolibarrModules
         $this->editor_name = 'Eoxia';
         $this->editor_url  = 'https://eoxia.com';
 
-        $this->version = '1.1.0';
+        $this->version = '1.2.0';
 
         $this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 
@@ -93,7 +93,8 @@ class modDoliAgency extends DolibarrModules
             'theme'             => 0,
             'css'               => [],
             'js'                => [],
-            'hooks'             => ['siteauditlist'],
+            // elementproperties: the inline edit of the Saturne list finds the class of the site audits
+            'hooks'             => ['siteauditlist', 'elementproperties'],
             'moduleforexternal' => 0
         ];
 
