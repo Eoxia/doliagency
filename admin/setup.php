@@ -37,6 +37,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 // Load DoliAgency libraries
 dol_include_once('/doliagency/lib/doliagency.lib.php');
 dol_include_once('/doliagency/lib/doliagency_siteaudit.lib.php');
+dol_include_once('/doliagency/class/doliagencymailer.class.php');
 
 // Global variables definitions
 global $conf, $db, $langs, $user;
@@ -58,7 +59,33 @@ $bookingPeople = doliagency_siteaudit_booking_people();
  * Actions
  */
 
-$action = GETPOST('action', 'aZ09');
+$action  = GETPOST('action', 'aZ09');
+$senders = (new DoliAgencyMailer($db))->senders($user);
+
+// The mail proposed for every audit: who sends it, and its text. A text left as the standard one is not stored, so that it
+// keeps following the module and the language
+if ($action == 'set_email') {
+    $defaultSender = GETPOST('default_sender', 'alphanohtml');
+    if ($defaultSender === '') {
+        dolibarr_del_const($db, 'DOLIAGENCY_DEFAULT_SENDER', $conf->entity);
+    } elseif (isset($senders[$defaultSender])) {
+        dolibarr_set_const($db, 'DOLIAGENCY_DEFAULT_SENDER', $defaultSender, 'chaine', 0, '', $conf->entity);
+    }
+
+    $standardEmail = doliagency_siteaudit_standard_email();
+    foreach (['subject', 'body'] as $part) {
+        $text = trim(str_replace("\r", '', GETPOST('email_' . $part, 'restricthtml')));
+        if ($text === '' || $text === trim($standardEmail[$part]) || GETPOSTISSET('reset_email')) {
+            dolibarr_del_const($db, 'DOLIAGENCY_EMAIL_' . strtoupper($part), $conf->entity);
+        } else {
+            dolibarr_set_const($db, 'DOLIAGENCY_EMAIL_' . strtoupper($part), $text, 'chaine', 0, '', $conf->entity);
+        }
+    }
+    setEventMessages($langs->trans('SetupSaved'), []);
+    header('Location: ' . $_SERVER['PHP_SELF']);
+    exit;
+}
+
 if ($action == 'set_booking_user') {
     $bookingUser = GETPOSTINT('booking_user');
     if ($bookingUser > 0 && in_array($bookingUser, $bookingPeople, true)) {
@@ -113,6 +140,11 @@ print load_fiche_titre($title, $linkback, 'title_setup');
 
 $head = doliagency_admin_prepare_head();
 print dol_get_fiche_head($head, 'settings', $title, -1, 'doliagency_color@doliagency');
+
+$emailTemplate   = doliagency_siteaudit_email_template();
+$emailVariables  = doliagency_siteaudit_email_variables();
+$emailIsStandard = getDolGlobalString('DOLIAGENCY_EMAIL_SUBJECT') === '' && getDolGlobalString('DOLIAGENCY_EMAIL_BODY') === '';
+require_once __DIR__ . '/../core/tpl/siteaudit/siteaudit_setup_email.tpl.php';
 
 print load_fiche_titre($langs->trans('DoliAgencyOffers'), '', '');
 print '<p class="opacitymedium">' . $langs->trans('DoliAgencyOffersHelp', SiteAuditor::OFFER_COMMITMENT_MONTHS) . '</p>';

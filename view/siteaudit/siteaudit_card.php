@@ -291,14 +291,14 @@ if ($object->id > 0 && (empty($action) || ($action != 'edit' && $action != 'crea
     $inboxComposeUrl = '';
     $bookingIncluded = false;
     if (!empty($email)) {
-        $bookingIncluded = doliagency_siteaudit_booking_url($user) !== '';
+        $bookingIncluded = strpos(doliagency_siteaudit_email_template()['body'], '{booking}') !== false && doliagency_siteaudit_booking_url($user) !== '';
         if (!empty($postedEmail)) {
             $email = array_merge($email, array_intersect_key($postedEmail, ['to' => 1, 'subject' => 1, 'body' => 1]));
         }
         $senders   = (new DoliAgencyMailer($db))->senders($user);
-        $senderKey = $postedEmail['sender'] ?? getDolUserString('DOLIAGENCY_SENDER');
+        $senderKey = $postedEmail['sender'] ?? '';
         if (!isset($senders[$senderKey])) {
-            $senderKey = (string) array_key_first($senders);
+            $senderKey = DoliAgencyMailer::defaultSender($senders);
         }
         if (DoliAgencyMailer::inboxAvailable($user)) {
             $mailto          = 'mailto:' . rawurlencode($email['to']) . '?subject=' . rawurlencode($email['subject']) . '&body=' . rawurlencode($email['body']);

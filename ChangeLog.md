@@ -1,5 +1,13 @@
 # CHANGELOG DOLIAGENCY FOR [DOLIBARR ERP CRM](https://www.dolibarr.org)
 
+## 1.4.0
+
+- Envoi par le serveur d'e-mailing de Dolibarr (SendGrid ou autre), proposé à côté des boîtes Inbox et choisi d'office pour les envois en masse : le serveur d'une boîte refuse les envois au-delà de son quota
+- Page « Envoyer les e-mails » (liste des audits, ou audits cochés) : par lots, 200 par défaut ou le nombre réglé dans le module E-mailing, un e-mail après l'autre avec une pause ; barre de progression, arrêt, et arrêt automatique après 5 échecs de suite
+- E-mail par défaut réglable dans la configuration : expéditeur, objet et texte, avec les variables de l'audit
+- Audit avec plusieurs adresses (« contact@site.fr, info@site.fr ») : restait « Sans adresse », l'e-mail part à la première
+- Domaine sans serveur de messagerie : l'envoi est refusé tout de suite avec la raison, au lieu d'être noté envoyé puis de revenir en échec
+
 ## 1.3.0
 
 - Captures sans navigateur sur le serveur : demandées à Google PageSpeed Insights avec une clé d'API (configuration du module) ; ordinateur, téléphone, bas de page et image la plus lourde encadrée, découpés dans la capture pleine page

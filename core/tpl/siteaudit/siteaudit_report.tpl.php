@@ -96,18 +96,18 @@ if (empty($findings) || (int) $object->status !== SiteAudit::STATUS_DONE) {
             <?php if (!empty($object->date_email)) : ?>
                 <div class="doliagency-email__sent"><i class="fas fa-check-circle pictofixedwidth"></i><?php echo $langs->trans('AuditEmailAlreadySent', dol_print_date($object->date_email, 'dayhour', 'tzuserrel')); ?></div>
             <?php elseif (!empty($object->email_error)) : ?>
-                <div class="doliagency-email__failed"><i class="fas fa-exclamation-triangle pictofixedwidth"></i><?php echo dol_escape_htmltag($langs->transnoentities('AuditEmailFailedBecause', $object->email_error)); ?></div>
+                <div class="doliagency-email__failed"><i class="fas fa-exclamation-triangle pictofixedwidth"></i><?php echo dol_escape_htmltag($langs->transnoentities('AuditEmailFailedBecause', doliagency_siteaudit_email_error($object))); ?></div>
             <?php endif; ?>
             <div class="doliagency-email__row">
                 <label class="doliagency-email__label" for="email_sender"><?php echo $langs->trans('AuditEmailFrom'); ?></label>
                 <div class="doliagency-email__field">
                     <?php if (!empty($senders)) : ?>
-                        <select id="email_sender" name="email_sender" class="doliagency-email__input">
+                        <select id="email_sender" name="email_sender" class="doliagency-email__input doliagency-sender-select">
                             <?php foreach ($senders as $key => $sender) : ?>
-                                <option value="<?php echo dol_escape_htmltag($key); ?>"<?php echo $key === $senderKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag(($sender['name'] !== '' ? $sender['name'] . ' · ' : '') . $sender['email']); ?></option>
+                                <option value="<?php echo dol_escape_htmltag($key); ?>" data-help="<?php echo dol_escape_htmltag($langs->trans('AuditEmailVia' . ucfirst($sender['via']))); ?>"<?php echo $key === $senderKey ? ' selected' : ''; ?>><?php echo dol_escape_htmltag(DoliAgencyMailer::senderLabel($sender)); ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <div class="doliagency-email__help opacitymedium"><?php echo $langs->trans(strpos($senderKey, 'inbox:') === 0 ? 'AuditEmailViaInbox' : 'AuditEmailViaDolibarr'); ?></div>
+                        <div class="doliagency-email__help doliagency-sender-help opacitymedium"><?php echo $langs->trans('AuditEmailVia' . ucfirst($senders[$senderKey]['via'])); ?></div>
                     <?php else : ?>
                         <span class="opacitymedium"><?php echo $langs->trans('AuditEmailNoSender'); ?></span>
                     <?php endif; ?>

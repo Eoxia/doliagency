@@ -128,42 +128,8 @@ class ActionsDoliAgency
             $rerunLabel      = '<span class="fas fa-redo paddingrightonly"></span>' . $langs->trans('AuditRerun');
             $label           = '<span class="fas fa-paper-plane paddingrightonly"></span>' . $langs->trans('AuditSendProposedEmails');
             $this->resprints = '<option value="rerun_audits" data-html="' . dol_escape_htmltag($rerunLabel) . '">' . $rerunLabel . '</option>';
-            $this->resprints .= '<option value="presend_audit_email" data-html="' . dol_escape_htmltag($label) . '">' . $label . '</option>';
+            $this->resprints .= '<option value="send_audit_emails" data-html="' . dol_escape_htmltag($label) . '">' . $label . '</option>';
         }
-
-        return 0;
-    }
-
-    /**
-     * Confirmation of the mass sending, with the mailbox that sends
-     *
-     * @param  array $parameters Hook metadata (context, massaction, toselect...)
-     * @return int               0 < on error, 0 on success, 1 to replace standard code
-     */
-    public function doPreMassActions($parameters): int
-    {
-        global $langs, $user;
-
-        if (!preg_match('/\bsiteauditlist\b/', $parameters['context']) || ($parameters['massaction'] ?? '') != 'presend_audit_email') {
-            return 0;
-        }
-
-        dol_include_once('/doliagency/class/doliagencymailer.class.php');
-        $senders = (new DoliAgencyMailer($this->db))->senders($user);
-        if (empty($senders)) {
-            setEventMessages($langs->trans('AuditEmailNoSender'), [], 'errors');
-            return 0;
-        }
-        $choices = [];
-        foreach ($senders as $key => $sender) {
-            $choices[$key] = ($sender['name'] !== '' ? $sender['name'] . ' · ' : '') . $sender['email'];
-        }
-        $default  = getDolUserString('DOLIAGENCY_SENDER');
-        $question = [['type' => 'select', 'name' => 'doliagency_sender', 'label' => $langs->trans('AuditEmailFrom'), 'values' => $choices, 'default' => isset($choices[$default]) ? $default : (string) array_key_first($choices), 'select_show_empty' => 0]];
-
-        $form            = new Form($this->db);
-        $selected        = is_array($parameters['toselect'] ?? null) ? count($parameters['toselect']) : 0;
-        $this->resprints = $form->formconfirm($_SERVER['PHP_SELF'], $langs->trans('AuditSendProposedEmails'), $langs->trans('AuditSendProposedEmailsQuestion', $selected), 'send_audit_emails', $question, '', 0, 250, 600, 1);
 
         return 0;
     }

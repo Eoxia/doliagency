@@ -19,13 +19,16 @@
 /**
  * \file    class/doliagencymailer.class.php
  * \ingroup doliagency
- * \brief   Sending of the mails of the module: by a mailbox of Inbox, else by the mail setup of Dolibarr
+ * \brief   Sending of the mails of the module: by a mailbox of Inbox, by the mass mailing server or by the mail setup of Dolibarr
  */
 
 /**
  * Sends a mail written in DoliAgency from a mailbox of Inbox the user may send from: its own mail server sends it and a
  * copy goes to its Sent folder, as for a mail written in Inbox. Without Inbox, or without a mailbox for the user, the
  * mail setup of Dolibarr sends it.
+ *
+ * The server of a mailbox is not made for hundreds of mails in a row: it refuses them past its quota. When the EMailing
+ * module has a server of its own (Home > Setup > Emails > EMailing: SendGrid or any other), the same senders may send by it
  *
  * The classes of Inbox change from a version to another: each one is checked before it is called
  */
@@ -35,6 +38,11 @@ class DoliAgencyMailer
      * @var string Sender key of the mail setup of Dolibarr
      */
     public const DOLIBARR = 'dolibarr';
+
+    /**
+     * @var string Sender key of the server of the EMailing module, also the prefix of the mailboxes of Inbox sent by it
+     */
+    public const EMAILING = 'emailing';
 
     /**
      * @var DoliDB Database handler
@@ -95,16 +103,26 @@ class DoliAgencyMailer
     }
 
     /**
-     * Senders the user may choose: the mailboxes of Inbox he may send from (in his order), else the mail setup of Dolibarr
+     * The EMailing module has its own sending server (SendGrid or any other), apart from the one of the everyday mails
      *
-     * @param  User                                                     $user User
-     * @return array<string, array{email: string, name: string, label: string}> Key (inbox:<id> or dolibarr) => sender
+     * @return bool
+     */
+    public static function emailingAvailable(): bool
+    {
+        return !in_array(getDolGlobalString('MAIN_MAIL_SENDMODE_EMAILING'), ['', 'default'], true);
+    }
+
+    /**
+     * Senders the user may choose: the mailboxes of Inbox he may send from (in his order), else the mail setup of
+     * Dolibarr, then the same addresses sent by the server of the EMailing module when it has one
+     *
+     * @param  User $user User
+     * @return array<string, array{email: string, name: string, label: string, via: string}> Key (inbox:<id>, dolibarr, emailing or emailing:<id of the mailbox>) => sender
      */
     public function senders(User $user): array
     {
-        global $mysoc;
-
-        $senders = [];
+        $senders  = [];
+        $emailing = [];
         if (self::inboxAvailable($user)) {
             $level = defined('InboxAccess::LEVEL_SEND') ? InboxAccess::LEVEL_SEND : 'send';
             foreach ((new InboxAccess($this->db))->getAccounts($user, $level) as $id => $account) {
@@ -112,18 +130,99 @@ class DoliAgencyMailer
                 if (!isValidEmail($email)) {
                     continue;
                 }
-                $senders['inbox:' . $id] = ['email' => $email, 'name' => $this->accountName($account, $user), 'label' => trim((string) $account->label) ?: $email];
+                $sender                                 = ['email' => $email, 'name' => $this->accountName($account, $user), 'label' => trim((string) $account->label) ?: $email];
+                $senders['inbox:' . $id]                = $sender + ['via' => 'inbox'];
+                $emailing[self::EMAILING . ':' . $id] = $sender + ['via' => self::EMAILING];
             }
         }
         if (empty($senders)) {
-            $from = getDolGlobalString('MAIN_MAIL_EMAIL_FROM');
-            $email = strtolower(trim(preg_match('/<([^<>]+)>/', $from, $matches) ? $matches[1] : $from));
-            if (isValidEmail($email)) {
-                $senders[self::DOLIBARR] = ['email' => $email, 'name' => (string) $mysoc->name, 'label' => $email];
+            $sender = $this->companySender('MAIN_MAIL_EMAIL_FROM');
+            if (!empty($sender)) {
+                $senders[self::DOLIBARR] = $sender + ['via' => self::DOLIBARR];
+            }
+        }
+        if (!self::emailingAvailable()) {
+            return $senders;
+        }
+
+        // The sender of the mass mailings first; the general one when there is no other
+        $sender = $this->companySender('MAILING_EMAIL_FROM');
+        if (empty($sender) && empty($emailing)) {
+            $sender = $this->companySender('MAIN_MAIL_EMAIL_FROM');
+        }
+        if (!empty($sender) && !in_array($sender['email'], array_column($emailing, 'email'), true)) {
+            $emailing = [self::EMAILING => $sender + ['via' => self::EMAILING]] + $emailing;
+        }
+
+        return $senders + $emailing;
+    }
+
+    /**
+     * Sender set in the setup of Dolibarr
+     *
+     * @param  string $constant Constant of the address: alone or "Name <address>"
+     * @return array{email: string, name: string, label: string}|array{} Sender, empty without a usable address
+     */
+    private function companySender(string $constant): array
+    {
+        global $mysoc;
+
+        $from  = getDolGlobalString($constant);
+        $email = strtolower(trim(preg_match('/<([^<>]+)>/', $from, $matches) ? $matches[1] : $from));
+        // Dolibarr is installed with addresses of domain.com: nobody set them
+        if (!isValidEmail($email) || preg_match('/@domain\.com$/', $email)) {
+            return [];
+        }
+
+        return ['email' => $email, 'name' => (string) $mysoc->name, 'label' => $email];
+    }
+
+    /**
+     * Sender offered first: the one of the setup of the module, else the last one the user sent from. Without a sender in
+     * the setup, a mass sending goes by the server made for it
+     *
+     * @param  array<string, array{email: string, name: string, label: string, via: string}> $senders Senders of senders()
+     * @param  bool                                                                          $mass    Mass sending
+     * @return string                                                                                 Key of senders(), empty without a sender
+     */
+    public static function defaultSender(array $senders, bool $mass = false): string
+    {
+        $setup = getDolGlobalString('DOLIAGENCY_DEFAULT_SENDER');
+        if (isset($senders[$setup])) {
+            return $setup;
+        }
+
+        $last = getDolUserString('DOLIAGENCY_SENDER');
+        if ($mass) {
+            $byEmailing = array_filter($senders, function ($sender) {
+                return $sender['via'] === self::EMAILING;
+            });
+            foreach ([$last, str_replace('inbox:', self::EMAILING . ':', $last)] as $key) {
+                if (isset($byEmailing[$key])) {
+                    return $key;
+                }
+            }
+            if (!empty($byEmailing)) {
+                return (string) array_key_first($byEmailing);
             }
         }
 
-        return $senders;
+        return isset($senders[$last]) ? $last : (string) array_key_first($senders);
+    }
+
+    /**
+     * Name of a sender in a list of choices
+     *
+     * @param  array{email: string, name: string, label: string, via: string} $sender Sender
+     * @return string                                                                 Name
+     */
+    public static function senderLabel(array $sender): string
+    {
+        global $langs;
+
+        $label = ($sender['name'] !== '' ? $sender['name'] . ' · ' : '') . $sender['email'];
+
+        return $sender['via'] === self::EMAILING ? $langs->transnoentities('AuditEmailSenderEmailing', $label) : $label;
     }
 
     /**
@@ -173,11 +272,18 @@ class DoliAgencyMailer
         }
         $from = $senders[$senderKey];
 
-        if (strpos($senderKey, 'inbox:') === 0) {
+        // A domain without a mail server: the mail would only come back as undeliverable
+        $domain = substr((string) strrchr($to, '@'), 1);
+        if (isValidMXRecord($domain) === 0) {
+            $this->error = $langs->transnoentities('DoliAgencyMailNoMailServer', $domain);
+            return false;
+        }
+
+        if ($from['via'] === 'inbox') {
             return $this->sendByInbox($user, (int) substr($senderKey, 6), $from, $to, $subject, $html, $attachments);
         }
 
-        return $this->sendByDolibarr($from, $to, $subject, $html, $attachments);
+        return $this->sendByDolibarr($from, $to, $subject, $html, $attachments, $from['via'] === self::EMAILING ? 'emailing' : 'standard');
     }
 
     /**
@@ -249,27 +355,31 @@ class DoliAgencyMailer
     }
 
     /**
-     * Send by the mail setup of Dolibarr
+     * Send by the mail setup of Dolibarr: the one of the everyday mails, or the one of the mass mailings
      *
      * @param  array{email: string, name: string, label: string} $from    Sender
      * @param  string                                            $to      Recipient
      * @param  string                                            $subject Subject
      * @param  string                                            $html        Body
      * @param  array                                             $attachments Files: path, name, mime
+     * @param  string                                            $context     Mail setup: standard or emailing
      * @return bool
      */
-    private function sendByDolibarr(array $from, string $to, string $subject, string $html, array $attachments = []): bool
+    private function sendByDolibarr(array $from, string $to, string $subject, string $html, array $attachments = [], string $context = 'standard'): bool
     {
         require_once DOL_DOCUMENT_ROOT . '/core/class/CMailFile.class.php';
 
         $sender = $from['name'] !== '' ? $from['name'] . ' <' . $from['email'] . '>' : $from['email'];
         $page   = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>' . $html . '</body></html>';
-        $mail   = new CMailFile($subject, $to, $sender, $page, array_column($attachments, 'path'), array_column($attachments, 'mime'), array_column($attachments, 'name'), '', '', 0, 1, '', '', 'doliagency', '', 'standard');
-        if ($mail->sendfile()) {
+        // Where the undeliverable mails of the mass mailings go
+        $errorsTo = $context === 'emailing' ? getDolGlobalString('MAILING_EMAIL_ERRORSTO') : '';
+        $errorsTo = isValidEmail($errorsTo) && !preg_match('/@domain\.com$/i', $errorsTo) ? $errorsTo : '';
+        $mail     = new CMailFile($subject, $to, $sender, $page, array_column($attachments, 'path'), array_column($attachments, 'mime'), array_column($attachments, 'name'), '', '', 0, 1, $errorsTo, '', 'doliagency', '', $context);
+        if (empty($mail->error) && $mail->sendfile()) {
             $this->messageId = trim((string) ($mail->msgid ?? ''), '<>');
             return true;
         }
-        $this->error = (string) $mail->error;
+        $this->error = trim(dol_string_nohtmltag((string) $mail->error));
         dol_syslog(__METHOD__ . ' mail not sent: ' . $this->error, LOG_WARNING);
 
         return false;

@@ -177,36 +177,10 @@ if (empty($resHook)) {
         exit;
     }
 
-    // Mass sending of the proposed mails: only the audits done, with an address, and not sent yet
-    if ($action == 'send_audit_emails' && $confirm == 'yes' && $permissiontoadd && !empty($toselect)) {
-        $senderKey = GETPOST('doliagency_sender', 'alphanohtml');
-        $sent      = 0;
-        $skipped   = 0;
-        $failures  = [];
-        foreach ($toselect as $toselectId) {
-            $siteAudit = new SiteAudit($db);
-            if ($siteAudit->fetch((int) $toselectId) <= 0 || (int) $siteAudit->status !== SiteAudit::STATUS_DONE || $siteAudit->getRecipientEmail() === '' || !empty($siteAudit->date_email)) {
-                $skipped++;
-                continue;
-            }
-            $proposed = doliagency_siteaudit_proposed_email($siteAudit, $user);
-            if ($siteAudit->sendProposedEmail($user, $senderKey, $proposed['to'], $proposed['subject'], $proposed['body']) > 0) {
-                $sent++;
-            } else {
-                $failures[] = $siteAudit->ref . ' : ' . $siteAudit->error;
-            }
-        }
-        if ($sent > 0) {
-            require_once DOL_DOCUMENT_ROOT . '/core/lib/functions2.lib.php';
-            dol_set_user_param($db, $conf, $user, ['DOLIAGENCY_SENDER' => $senderKey]);
-        }
-        setEventMessages($langs->trans('AuditMassEmailResult', $sent, $skipped), [], $sent > 0 ? 'mesgs' : 'warnings');
-        if (!empty($failures)) {
-            setEventMessages($langs->trans('AuditMassEmailErrors', count($failures), ''), $failures, 'errors');
-        }
-        $toselect   = [];
-        $action     = '';
-        $massaction = '';
+    // Mass sending of the proposed mails: from its own page, mail after mail
+    if ($massaction == 'send_audit_emails' && $permissiontoadd && !empty($toselect)) {
+        header('Location: ' . dol_buildpath('/doliagency/view/siteaudit/siteaudit_send.php', 1) . '?audits=' . implode(',', array_map('intval', $toselect)));
+        exit;
     }
 
     // Mass actions
@@ -227,6 +201,7 @@ if (empty($resHook)) {
 $title      = $langs->trans('SiteAudits');
 $createUrl  = dol_buildpath('/doliagency/view/siteaudit/siteaudit_card.php', 1) . '?action=create';
 $cardButton = dolGetButtonTitle($langs->trans('NewAuditCampaign'), '', 'fa fa-list-ul', dol_buildpath('/doliagency/view/siteaudit/siteaudit_import.php', 1), '', $permissiontoadd);
+$cardButton .= dolGetButtonTitle($langs->trans('AuditSendEmails'), '', 'fa fa-paper-plane', dol_buildpath('/doliagency/view/siteaudit/siteaudit_send.php', 1) . (!empty($search['campaign']) ? '?campaign=' . urlencode($search['campaign']) : ''), '', $permissiontoadd);
 saturne_header(0, '', $title, '', '', 0, 0, [], [], '', 'mod-' . $object->module . '-' . $object->element . ' page-list bodyforlist');
 
 require_once dol_buildpath('/saturne/core/tpl/list/objectfields_list_build_sql_select.tpl.php');

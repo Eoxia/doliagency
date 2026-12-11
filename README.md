@@ -27,7 +27,7 @@ Audit de sites web et prospection : DoliAgency audite le site d'un prospect, lui
 * **Prospect et opportunité** : chaque audit crée (ou retrouve, par domaine puis par nom) un tiers prospect et une opportunité dont le montant découle de la formule conseillée.
 * **Campagnes** : import d'une liste de sites (CSV ou liste collée), audits lancés en parallèle ; une tâche planifiée termine ceux restés en attente.
 * **Rapport PDF** : diaporama 16:9 à remettre au prospect, illustré par des captures du site (premier écran, mobile, tablette, bas de page, image la plus lourde).
-* **E-mail proposé** : texte prêt à l'envoi, modifiable, avec le rapport en pièce jointe ; envoi depuis la fiche ou en masse depuis la liste, tracé dans l'agenda.
+* **E-mail proposé** : texte prêt à l'envoi, modifiable, avec le rapport en pièce jointe ; envoi depuis la fiche ou en masse par lots, tracé dans l'agenda ; texte et expéditeur par défaut réglables.
 * **Tableau de bord** : sites audités, scores, formules conseillées, étapes des opportunités, activité des derniers mois et points les plus relevés.
 
 ### Captures d'écran des sites
@@ -39,6 +39,7 @@ Sur un serveur sans navigateur (hébergement mutualisé), les captures sont dema
 ### Intégrations facultatives
 
 * **Inbox** : envoi des e-mails depuis les boîtes de l'utilisateur, avec copie dans les éléments envoyés.
+* **E-mailing** : envois en masse par son serveur (SendGrid ou autre), s'il en a un.
 * **DoliCal** : lien de prise de rendez-vous ajouté à l'e-mail.
 * **ReedCRM** : site web et e-mail de l'opportunité renseignés.
 

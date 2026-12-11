@@ -372,6 +372,83 @@ select.doliagency-offer__name {
   margin-top: 10px;
 }
 
+// ---------------------------------------------------------------- setup of the proposed e-mail
+
+.doliagency-variables {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.doliagency-variable {
+  padding: 2px 10px;
+  border: 1px solid $doliagency-border;
+  border-radius: 12px;
+  background: $doliagency-info-pale;
+  color: $doliagency-info;
+  font: inherit;
+  font-size: 0.88em;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: $doliagency-info;
+  }
+}
+
+// ---------------------------------------------------------------- mass sending
+
+.doliagency-sending__panel {
+  margin-bottom: 16px;
+
+  // The buttons of Saturne set their own display
+  .hideobject {
+    display: none;
+  }
+}
+
+.doliagency-sending__panel .doliagency-email__label {
+  flex-basis: 90px;
+}
+
+.doliagency-sending__panel .doliagency-email__actions {
+  align-items: center;
+}
+
+.doliagency-sending__progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 12px;
+}
+
+.doliagency-sending__bar {
+  width: 240px;
+  height: 10px;
+}
+
+.doliagency-sending__count {
+  font-weight: 600;
+}
+
+.doliagency-sending__failures,
+.doliagency-sending__message {
+  color: $doliagency-crit;
+  font-weight: 600;
+}
+
+.doliagency-sending__help,
+.doliagency-sending__message {
+  flex-basis: 100%;
+}
+
+.doliagency-sending__message:empty {
+  display: none;
+}
+
 // ---------------------------------------------------------------- screenshots of the site
 
 .doliagency-captures {

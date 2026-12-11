@@ -315,7 +315,7 @@ function doliagency_siteaudit_email_badge(SiteAudit $audit): string
             . '<i class="fas fa-check pictofixedwidth"></i>' . $langs->trans('AuditEmailSentShort', dol_print_date($date, 'day', 'tzuserrel')) . '</span>';
     }
     if (!empty($audit->email_error)) {
-        return '<span class="doliagency-level-badge doliagency-level-badge--crit classfortooltip" title="' . dol_escape_htmltag($audit->email_error) . '">'
+        return '<span class="doliagency-level-badge doliagency-level-badge--crit classfortooltip" title="' . dol_escape_htmltag(doliagency_siteaudit_email_error($audit)) . '">'
             . '<i class="fas fa-exclamation-triangle pictofixedwidth"></i>' . $langs->trans('AuditEmailFailed') . '</span>';
     }
     if ((int) $audit->status !== SiteAudit::STATUS_DONE) {
@@ -325,9 +325,71 @@ function doliagency_siteaudit_email_badge(SiteAudit $audit): string
     if ($to === '') {
         return '<span class="doliagency-level-badge doliagency-level-badge--none">' . $langs->trans('AuditEmailNoAddress') . '</span>';
     }
-    $title = $langs->transnoentities(isValidEmail(trim((string) $audit->email)) ? 'AuditEmailToSendTo' : 'AuditEmailToSendToThirdparty', $to);
+    $title = $langs->transnoentities($audit->getOwnEmail() !== '' ? 'AuditEmailToSendTo' : 'AuditEmailToSendToThirdparty', $to);
 
     return '<span class="doliagency-level-badge doliagency-level-badge--info classfortooltip" title="' . dol_escape_htmltag($title) . '">' . $langs->trans('AuditEmailToSend') . '</span>';
+}
+
+/**
+ * Why the last sending of the proposed mail failed
+ *
+ * @param  SiteAudit $audit Site audit
+ * @return string           Reason, empty when it did not fail
+ */
+function doliagency_siteaudit_email_error(SiteAudit $audit): string
+{
+    global $langs;
+
+    $error = (string) $audit->email_error;
+
+    return $error === SiteAudit::EMAIL_INTERRUPTED ? $langs->transnoentities($error) : $error;
+}
+
+/**
+ * Standard text of the proposed mail, used until the setup of the module has one of its own
+ *
+ * @return array{subject: string, body: string} Text, with its variables
+ */
+function doliagency_siteaudit_standard_email(): array
+{
+    global $langs;
+
+    return [
+        'subject' => $langs->transnoentitiesnoconv('AuditEmailSubject', '{domain}', '{critical}'),
+        'body'    => str_replace('\n', "\n", $langs->transnoentitiesnoconv('AuditEmailBody')),
+    ];
+}
+
+/**
+ * Text of the proposed mail: the one of the setup of the module, else the standard one
+ *
+ * @return array{subject: string, body: string} Text, with its variables
+ */
+function doliagency_siteaudit_email_template(): array
+{
+    $standard = doliagency_siteaudit_standard_email();
+
+    return [
+        'subject' => getDolGlobalString('DOLIAGENCY_EMAIL_SUBJECT', $standard['subject']),
+        'body'    => getDolGlobalString('DOLIAGENCY_EMAIL_BODY', $standard['body']),
+    ];
+}
+
+/**
+ * Variables of the proposed mail
+ *
+ * @return array<string, string> Variable => what it is replaced by
+ */
+function doliagency_siteaudit_email_variables(): array
+{
+    global $langs;
+
+    $variables = [];
+    foreach (['firstname', 'domain', 'name', 'score', 'critical', 'points', 'attachment', 'offer', 'price', 'creation', 'reason', 'booking', 'signature', 'agency', 'phone', 'email', 'website'] as $variable) {
+        $variables['{' . $variable . '}'] = $langs->transnoentities('AuditEmailVariable' . ucfirst($variable));
+    }
+
+    return $variables;
 }
 
 /**
@@ -438,6 +500,7 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
         '{domain}'    => $domain,
         '{name}'      => !empty($object->label) ? ' (' . $object->label . ')' : '',
         '{score}'     => (string) $object->score,
+        '{critical}'  => (string) ((int) $object->nb_crit),
         '{points}'    => implode("\n", $lines),
         '{offer}'     => doliagency_siteaudit_offer_label($offerCode),
         '{price}'     => price($offer['monthly'], 0, $langs, 1, 0, 0, $conf->currency),
@@ -454,8 +517,11 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
     $replacements['{booking}']    = $bookingUrl !== '' ? "\n\n" . $langs->transnoentities('AuditEmailBooking', $bookingUrl) : '';
     $replacements['{attachment}'] = "\n\n" . $langs->transnoentities('AuditEmailAttachmentSentence');
 
-    $subject = !empty($object->nb_crit) ? $langs->transnoentities('AuditEmailSubject', $domain, $object->nb_crit) : $langs->transnoentities('AuditEmailSubjectNoCritical', $domain);
-    $body    = strtr(str_replace('\n', "\n", $langs->transnoentitiesnoconv('AuditEmailBody')), $replacements);
+    // A subject counting the critical points makes no sense for a site without any
+    $template = doliagency_siteaudit_email_template();
+    $subject  = empty($object->nb_crit) && strpos($template['subject'], '{critical}') !== false ? $langs->transnoentities('AuditEmailSubjectNoCritical', $domain) : strtr($template['subject'], $replacements);
+    $subject  = trim(preg_replace('~\s+~u', ' ', $subject));
+    $body     = strtr($template['body'], $replacements);
 
     $to = $object->getRecipientEmail();
 
@@ -463,6 +529,6 @@ function doliagency_siteaudit_proposed_email(SiteAudit $object, User $sender): a
         'subject'       => $subject,
         'body'          => preg_replace("~\n{3,}~", "\n\n", trim($body)) . "\n",
         'to'            => $to,
-        'to_thirdparty' => $to !== '' && !isValidEmail(trim((string) $object->email)),
+        'to_thirdparty' => $to !== '' && $object->getOwnEmail() === '',
     ];
 }

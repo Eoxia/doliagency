@@ -17,7 +17,7 @@
 /**
  * \file    js/modules/siteaudit.js
  * \ingroup doliagency
- * \brief   JavaScript file for the site audits: copy of the proposed e-mail, audits of a campaign
+ * \brief   JavaScript file for the site audits: copy of the proposed e-mail, audits of a campaign, mass sending
  */
 
 /**
@@ -42,6 +42,20 @@ window.doliagency.siteaudit.parallelAudits = 3;
 window.doliagency.siteaudit.usualAuditSeconds = 25;
 
 /**
+ * Failures in a row that stop a mass sending: the server refuses, insisting would only burn the list
+ *
+ * @type {Number}
+ */
+window.doliagency.siteaudit.maxFailures = 5;
+
+/**
+ * Mass sending on its way, null when there is none
+ *
+ * @type {?Object}
+ */
+window.doliagency.siteaudit.sending = null;
+
+/**
  * Siteaudit init
  *
  * @returns {void}
@@ -63,6 +77,229 @@ window.doliagency.siteaudit.event = function() {
   $(document).on('change', '.doliagency-offer-select', window.doliagency.siteaudit.changeOffer);
   $(document).on('click', '#doliagency-run-audit', window.doliagency.siteaudit.runFromCard);
   $(document).on('submit', '.doliagency-audit-form', window.doliagency.siteaudit.runFromForm);
+  $(document).on('change', '.doliagency-sender-select', window.doliagency.siteaudit.showSenderHelp);
+  $(document).on('change', '.doliagency-sending__campaign', window.doliagency.siteaudit.chooseCampaign);
+  $(document).on('click', '.doliagency-sending__start', window.doliagency.siteaudit.startSending);
+  $(document).on('click', '.doliagency-sending__stop', window.doliagency.siteaudit.stopSending);
+  $(document).on('click', '.doliagency-sending__next', window.doliagency.siteaudit.showNextBatch);
+  $(document).on('focus', '.doliagency-variable-target', window.doliagency.siteaudit.rememberTarget);
+  $(document).on('click', '.doliagency-variable', window.doliagency.siteaudit.insertVariable);
+  window.addEventListener('beforeunload', window.doliagency.siteaudit.warnBeforeLeaving);
+};
+
+/**
+ * Tell how the chosen sender sends the mail
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.showSenderHelp = function() {
+  $(this).closest('.doliagency-email__field').find('.doliagency-sender-help').text($(this).find(':selected').data('help'));
+};
+
+/**
+ * Show the mails to send of the chosen campaign
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.chooseCampaign = function() {
+  this.form.submit();
+};
+
+/**
+ * Show the next batch of mails to send
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.showNextBatch = function() {
+  window.location.href = $(this).data('href');
+};
+
+/**
+ * Keep the field the variables are added to: the last one used
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.rememberTarget = function() {
+  $('.doliagency-variable-target').removeClass('doliagency-variable-target--current');
+  $(this).addClass('doliagency-variable-target--current');
+};
+
+/**
+ * Add a variable to the text of the mail, where the cursor is
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.insertVariable = function() {
+  const form     = $(this).closest('form');
+  const current  = form.find('.doliagency-variable-target--current');
+  const field    = (current.length ? current : form.find('textarea.doliagency-variable-target')).get(0);
+  const variable = $(this).data('variable');
+
+  field.setRangeText(variable, field.selectionStart, field.selectionEnd, 'end');
+  field.focus();
+};
+
+/**
+ * Leaving the page stops the mass sending
+ *
+ * @param   {Event} event Page about to be left
+ * @returns {void}
+ */
+window.doliagency.siteaudit.warnBeforeLeaving = function(event) {
+  if (window.doliagency.siteaudit.sending) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+};
+
+/**
+ * Send the mails of the batch, one after the other with a pause in between
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.startSending = function() {
+  const page  = $('.doliagency-sending');
+  const queue = page.find('.doliagency-sending__row').not('[data-done="1"]').toArray();
+  if (window.doliagency.siteaudit.sending || !queue.length) {
+    return;
+  }
+
+  // After a stop, the rows left are tried again: the failed ones too
+  window.doliagency.siteaudit.sending = {
+    page: page,
+    queue: queue,
+    sender: page.find('.doliagency-sender-select').val(),
+    done: page.find('.doliagency-sending__row[data-done="1"]').length,
+    failed: 0,
+    failuresInARow: 0,
+    message: ''
+  };
+  page.find('.doliagency-sender-select, .doliagency-sending__campaign').prop('disabled', true);
+  page.find('.doliagency-sending__start, .doliagency-sending__next, .doliagency-sending__summary').addClass('hideobject');
+  page.find('.doliagency-sending__stop, .doliagency-sending__progress, .doliagency-sending__help').removeClass('hideobject');
+  page.find('.doliagency-sending__message').text('');
+  window.doliagency.siteaudit.updateSending();
+  window.doliagency.siteaudit.sendNext();
+};
+
+/**
+ * Stop the mass sending once the mail on its way has left
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.stopSending = function() {
+  const sending = window.doliagency.siteaudit.sending;
+  if (!sending) {
+    return;
+  }
+  sending.queue   = [];
+  sending.message = sending.page.data('stopped');
+  if (sending.timer) {
+    clearTimeout(sending.timer);
+    window.doliagency.siteaudit.endSending();
+  }
+};
+
+/**
+ * Send the next mail of the batch
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.sendNext = function() {
+  const sending = window.doliagency.siteaudit.sending;
+  sending.timer = null;
+  if (!sending.queue.length) {
+    window.doliagency.siteaudit.endSending();
+    return;
+  }
+
+  const page   = sending.page;
+  const row    = $(sending.queue.shift());
+  const status = row.find('.doliagency-sending__status');
+  status.html('<i class="fas fa-spinner fa-spin pictofixedwidth"></i>').append(document.createTextNode(page.data('sending')));
+
+  $.ajax({
+    url: page.data('send-url'),
+    type: 'POST',
+    data: {id: row.data('id'), sender: sending.sender, token: page.data('token')},
+    dataType: 'json'
+  }).done(function(response) {
+    status.html(response.statusHtml);
+    window.doliagency.siteaudit.mailDone(row, !response.failed, response.error);
+  }).fail(function() {
+    status.text(page.data('error'));
+    window.doliagency.siteaudit.mailDone(row, false, '');
+  });
+};
+
+/**
+ * Count the mail that has just been sent, or not, then go on after the pause
+ *
+ * @param   {jQuery}  row   Row of the audit
+ * @param   {Boolean} ok    The mail left, or had already left
+ * @param   {String}  error Why it did not leave
+ * @returns {void}
+ */
+window.doliagency.siteaudit.mailDone = function(row, ok, error) {
+  const sending = window.doliagency.siteaudit.sending;
+
+  if (ok) {
+    row.attr('data-done', 1);
+    sending.done++;
+    sending.failuresInARow = 0;
+  } else {
+    sending.failed++;
+    sending.failuresInARow++;
+    if (sending.failuresInARow >= window.doliagency.siteaudit.maxFailures && sending.queue.length) {
+      sending.queue   = [];
+      sending.message = String(sending.page.data('refused')).replace('%error%', error || sending.page.data('error'));
+    }
+  }
+  window.doliagency.siteaudit.updateSending();
+
+  if (sending.queue.length) {
+    sending.timer = setTimeout(window.doliagency.siteaudit.sendNext, parseInt(sending.page.data('pause'), 10) || 0);
+  } else {
+    window.doliagency.siteaudit.endSending();
+  }
+};
+
+/**
+ * Counters and bar of the mass sending
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.updateSending = function() {
+  const sending  = window.doliagency.siteaudit.sending;
+  const count    = sending.page.find('.doliagency-sending__count');
+  const failures = sending.page.find('.doliagency-sending__failures');
+
+  sending.page.find('.doliagency-sending__bar').val(sending.done + sending.failed);
+  count.text(String(count.data('label')).replace('%done%', sending.done));
+  failures.text(sending.failed ? String(failures.data('label')).replace('%failed%', sending.failed) : '');
+};
+
+/**
+ * End of the mass sending: what is left may be sent again, or the next batch shown
+ *
+ * @returns {void}
+ */
+window.doliagency.siteaudit.endSending = function() {
+  const sending = window.doliagency.siteaudit.sending;
+  const page    = sending.page;
+
+  window.doliagency.siteaudit.sending = null;
+  page.find('.doliagency-sender-select, .doliagency-sending__campaign').prop('disabled', false);
+  page.find('.doliagency-sending__stop, .doliagency-sending__help').addClass('hideobject');
+  page.find('.doliagency-sending__summary').removeClass('hideobject');
+  page.find('.doliagency-sending__message').text(sending.message);
+
+  // Every mail tried: the next batch. Stopped on the way: the rest of this one
+  const left     = page.find('.doliagency-sending__row').not('[data-done="1"]').length;
+  const complete = sending.message === '' || left === 0;
+  page.find('.doliagency-sending__next').toggleClass('hideobject', !complete);
+  page.find('.doliagency-sending__start').toggleClass('hideobject', complete)
+    .find('span').text(String(page.data('resume')).replace('%left%', left));
 };
 
 /**
