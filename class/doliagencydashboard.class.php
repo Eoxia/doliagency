@@ -176,7 +176,7 @@ class DoliAgencyDashboard
                 $counts['failed']++;
             } elseif ($status === SiteAudit::STATUS_DONE) {
                 // Without an address of its own, the mail goes to the third party of the audit
-                $counts[isValidEmail(trim((string) $audit->email)) || isValidEmail(trim((string) $audit->thirdparty_email)) ? 'toSend' : 'noAddress']++;
+                $counts[SiteAudit::firstEmail($audit->email) !== '' || SiteAudit::firstEmail($audit->thirdparty_email) !== '' ? 'toSend' : 'noAddress']++;
             }
         }
 

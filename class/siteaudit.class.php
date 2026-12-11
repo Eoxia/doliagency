@@ -80,6 +80,21 @@ class SiteAudit extends SaturneObject
     public const RUNNING_TIMEOUT = 15;
 
     /**
+     * @var string Kept in email_error while a mass sending is on its way: what is left to read if it never came to its end
+     */
+    public const EMAIL_INTERRUPTED = 'AuditEmailInterrupted';
+
+    /**
+     * @var int Minutes after which a mail of a mass sending may be taken over
+     */
+    public const EMAIL_TIMEOUT = 5;
+
+    /**
+     * @var int Mails of a batch of the mass sending, when the EMailing module sets no number of its own
+     */
+    public const EMAILS_PER_BATCH = 200;
+
+    /**
      * @var int Audits run by one execution of the scheduled job
      */
     public const AUDITS_PER_CRON_RUN = 5;
@@ -619,8 +634,8 @@ class SiteAudit extends SaturneObject
             $thirdparty->status      = 1;
             $thirdparty->url         = $this->url;
             $thirdparty->country_id  = $mysoc->country_id;
-            if (!empty($this->email) && isValidEmail($this->email)) {
-                $thirdparty->email = $this->email;
+            if ($this->getOwnEmail() !== '') {
+                $thirdparty->email = $this->getOwnEmail();
             }
             $socid = $thirdparty->create($user);
             // A third party refused by the setup (mandatory fields) does not block the opportunity
@@ -659,7 +674,7 @@ class SiteAudit extends SaturneObject
                 $project->array_options['options_reedcrm_website'] = $this->url;
             }
             if (isset($projectExtraFields['reedcrm_email']) && !empty($this->email)) {
-                $project->array_options['options_reedcrm_email'] = $this->email;
+                $project->array_options['options_reedcrm_email'] = $this->getOwnEmail() ?: $this->email;
             }
 
             $projectId = $project->create($user);
@@ -741,8 +756,7 @@ class SiteAudit extends SaturneObject
         if ($firstname === '' && $lastname === '') {
             return 0;
         }
-        $email = trim((string) $this->email);
-        $email = isValidEmail($email) ? $email : '';
+        $email = $this->getOwnEmail();
 
         if ($socid > 0) {
             $sameName = "LOWER(firstname) = '" . $this->db->escape(mb_strtolower($firstname)) . "' AND LOWER(lastname) = '" . $this->db->escape(mb_strtolower($lastname)) . "'";
@@ -885,6 +899,34 @@ class SiteAudit extends SaturneObject
     }
 
     /**
+     * First valid address of a text: a list of sites often gives several of them for a company, "contact@site.fr, info@site.fr"
+     *
+     * @param  string|null $text Address, or addresses separated by a comma, a semicolon, a slash or a space
+     * @return string            Address, empty when there is no valid one
+     */
+    public static function firstEmail(?string $text): string
+    {
+        foreach (preg_split('~[\s,;/|]+~', (string) $text, -1, PREG_SPLIT_NO_EMPTY) as $address) {
+            $address = trim($address, '<>()"\'.');
+            if (isValidEmail($address)) {
+                return $address;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Address of the audit itself
+     *
+     * @return string Address, empty when it has no valid one
+     */
+    public function getOwnEmail(): string
+    {
+        return self::firstEmail($this->email);
+    }
+
+    /**
      * Address the proposed mail goes to: the one of the audit (list of sites, typed), else the one of its third party
      *
      * @return string Address, empty when neither has a valid one
@@ -894,8 +936,8 @@ class SiteAudit extends SaturneObject
         // One query per third party, a list asks for many audits of the same prospects
         static $thirdpartyEmails = [];
 
-        $email = trim((string) $this->email);
-        if (isValidEmail($email)) {
+        $email = $this->getOwnEmail();
+        if ($email !== '') {
             return $email;
         }
         $socid = (int) $this->fk_soc;
@@ -904,10 +946,10 @@ class SiteAudit extends SaturneObject
         }
         if (!array_key_exists($socid, $thirdpartyEmails)) {
             $obj                        = $this->db->getRow('SELECT email FROM ' . $this->db->prefix() . 'societe WHERE rowid = ' . $socid);
-            $thirdpartyEmails[$socid] = is_object($obj) ? trim((string) $obj->email) : '';
+            $thirdpartyEmails[$socid] = is_object($obj) ? self::firstEmail($obj->email) : '';
         }
 
-        return isValidEmail($thirdpartyEmails[$socid]) ? $thirdpartyEmails[$socid] : '';
+        return $thirdpartyEmails[$socid];
     }
 
     /**
@@ -1078,6 +1120,127 @@ class SiteAudit extends SaturneObject
         }
 
         return 1;
+    }
+
+    /**
+     * Audits whose proposed mail is still to send: done, with an address, not sent yet. The ones that failed come last
+     *
+     * @param  int[]  $ids      Among these audits only, all of them when empty
+     * @param  string $campaign Of this campaign only, all of them when empty
+     * @return int[]            IDs
+     */
+    public function getEmailsToSend(array $ids = [], string $campaign = ''): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+
+        $sql  = 'SELECT t.rowid, t.email, s.email AS thirdparty_email';
+        $sql .= ' FROM ' . $this->db->prefix() . $this->table_element . ' AS t';
+        $sql .= ' LEFT JOIN ' . $this->db->prefix() . 'societe AS s ON s.rowid = t.fk_soc';
+        $sql .= ' WHERE t.entity IN (' . getEntity($this->element) . ')';
+        $sql .= ' AND t.status = ' . self::STATUS_DONE;
+        $sql .= ' AND t.date_email IS NULL';
+        if (!empty($ids)) {
+            $sql .= ' AND t.rowid IN (' . $this->db->sanitize(implode(',', $ids)) . ')';
+        }
+        if ($campaign !== '') {
+            $sql .= " AND t.campaign = '" . $this->db->escape($campaign) . "'";
+        }
+        $sql  .= ' ORDER BY CASE WHEN t.email_error IS NULL THEN 0 ELSE 1 END ASC, t.rowid ASC';
+        $resql = $this->db->query($sql);
+        if (!$resql) {
+            $this->error = $this->db->lasterror();
+            return [];
+        }
+
+        $toSend = [];
+        while ($obj = $this->db->fetch_object($resql)) {
+            if (self::firstEmail($obj->email) !== '' || self::firstEmail($obj->thirdparty_email) !== '') {
+                $toSend[] = (int) $obj->rowid;
+            }
+        }
+
+        return $toSend;
+    }
+
+    /**
+     * Campaigns, the last one first
+     *
+     * @return string[] Names
+     */
+    public function getCampaigns(): array
+    {
+        $campaigns = [];
+
+        $sql   = 'SELECT t.campaign, MAX(t.rowid) AS lastid FROM ' . $this->db->prefix() . $this->table_element . ' AS t';
+        $sql  .= ' WHERE t.entity IN (' . getEntity($this->element) . ")";
+        $sql  .= " AND t.campaign IS NOT NULL AND t.campaign <> ''";
+        $sql  .= ' GROUP BY t.campaign ORDER BY lastid DESC';
+        $resql = $this->db->query($sql);
+        while ($resql && ($obj = $this->db->fetch_object($resql))) {
+            $campaigns[] = (string) $obj->campaign;
+        }
+
+        return $campaigns;
+    }
+
+    /**
+     * Mails of a batch of the mass sending: the number of the EMailing module when it sets one
+     *
+     * @return int Mails
+     */
+    public static function getEmailsPerBatch(): int
+    {
+        $limit = getDolGlobalInt('MAILING_LIMIT_SENDBYWEB');
+
+        return $limit > 0 ? $limit : self::EMAILS_PER_BATCH;
+    }
+
+    /**
+     * Take the mail of the audit, so that two people sending the same list never write twice to a prospect
+     *
+     * @return bool True when this process may send it
+     */
+    private function claimEmail(): bool
+    {
+        $sql  = 'UPDATE ' . $this->db->prefix() . $this->table_element . " SET email_error = '" . self::EMAIL_INTERRUPTED . "'";
+        $sql .= ", tms = '" . $this->db->idate(dol_now()) . "'";
+        $sql .= ' WHERE rowid = ' . ((int) $this->id);
+        $sql .= ' AND status = ' . self::STATUS_DONE;
+        $sql .= ' AND date_email IS NULL';
+        $sql .= " AND (email_error IS NULL OR email_error <> '" . self::EMAIL_INTERRUPTED . "' OR tms < '" . $this->db->idate(dol_now() - self::EMAIL_TIMEOUT * 60) . "')";
+        $resql = $this->db->query($sql);
+
+        return $resql && $this->db->affected_rows($resql) > 0;
+    }
+
+    /**
+     * Send the proposed mail as it is, with the report: one mail of a mass sending
+     *
+     * @param  User   $user      User sending
+     * @param  string $senderKey Sender (key of DoliAgencyMailer::senders())
+     * @return int               > 0 if sent, 0 if there is nothing to send (already sent, or on its way), < 0 if KO (error in $this->error)
+     */
+    public function sendEmailOfBatch(User $user, string $senderKey): int
+    {
+        global $langs;
+
+        dol_include_once('/doliagency/lib/doliagency_siteaudit.lib.php');
+
+        if ($this->getRecipientEmail() === '' || !$this->claimEmail()) {
+            return 0;
+        }
+
+        $proposed = doliagency_siteaudit_proposed_email($this, $user);
+        if ($this->sendProposedEmail($user, $senderKey, $proposed['to'], $proposed['subject'], $proposed['body']) > 0) {
+            return 1;
+        }
+
+        // Whatever stopped it (report not generated, server...), the list says why
+        $this->error       = (string) $this->error !== '' ? $this->error : $langs->transnoentities('DoliAgencyMailRefused');
+        $this->email_error = dol_trunc($this->error, 500, 'right', 'UTF-8', 1);
+        $this->update($user, 1);
+
+        return -1;
     }
 
     /**
